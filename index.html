@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<title>Lumisota Helsinki</title>
+<meta name="claude:search" content="Selaimessa pelattava ensimmäisen persoonan lumisota laatikkomaisella talvisella torilla Helsingissä. Pelaaja heittää lumipalloja neljää lumiukkoa kohti, liikkuu tarttumakoukulla katoille ja kerää pisteitä 60 sekunnin kierroksessa. A first-person 3D snowball shooter with a grappling hook, made with Three.js, in blue winter dusk.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="game" aria-label="Pelinäkymä"></canvas>
+
+<div id="hud" hidden>
+  <div id="hearts" aria-label="Elämät"></div>
+  <div id="time">60</div>
+  <div id="score">0</div>
+  <div id="cross"><i></i><i></i><i></i><i></i></div>
+  <div id="marker"></div>
+  <div id="pops"></div>
+  <div id="hook">Koukku</div>
+  <div id="hurt"></div>
+  <div id="hurtdir"></div>
+  <div id="count"></div>
+</div>
+
+<main id="menu">
+  <h1 id="title">Lumisota</h1>
+  <p id="lead">Lumiukot ovat vallanneet torin. Sinulla on 60 sekuntia aikaa ottaa se takaisin.</p>
+  <dl id="stats" hidden></dl>
+  <button id="play" disabled>Ladataan…</button>
+  <ul id="keys">
+    <li><kbd>W A S D</kbd> liiku</li>
+    <li><kbd>Hiiri vasen</kbd> heitä</li>
+    <li><kbd>Hiiri oikea</kbd> tai <kbd>E</kbd> pidä koukkua</li>
+    <li><kbd>Väli</kbd> hyppää</li>
+    <li><kbd>Shift</kbd> juokse</li>
+    <li><kbd>Esc</kbd> tauko</li>
+    <li><kbd>M</kbd> äänet</li>
+  </ul>
+  <label for="sens">Hiiren herkkyys <input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+  <p id="note"></p>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
