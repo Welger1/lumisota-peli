@@ -1,24 +1,45 @@
 // Kaikki pelin säädöt yhdessä paikassa. Muuta näitä ensin, kun haluat pelin tuntuvan erilaiselta.
 export const CFG = {
-  round: { seconds: 60, countdown: 3, hearts: 5 },
+  round: { seconds: 60, maxSeconds: 99, countdown: 3, hearts: 5 },
 
   player: {
     walk: 7.5, run: 11, accel: 70, airAccel: 22,
     jump: 8.6, gravity: 22,
     radius: 0.35, height: 1.75, eye: 1.6, step: 0.5,
-    throwDelay: 0.26, invulnerable: 0.7,
+    throwDelay: 0.26, invulnerable: 0.9,
   },
 
   hook: { range: 45, speed: 25, accel: 110, cooldown: 0.5, ledgeHelp: 3.5 },
 
-  ball: { speed: 46, gravity: 7, radius: 0.16, life: 3 },
+  ball: { speed: 46, gravity: 7, radius: 0.16, life: 4.5 },
+  giant: { speed: 30, gravity: 9, radius: 0.5, splash: 4.5, damage: 6, max: 3 },
 
-  enemy: {
-    count: 4, speed: 3.9, health: 3, respawn: 2,
-    keepDistance: 11, sight: 32,
-    throwMin: 2, throwMax: 3.6, windup: 0.5,
-    ballSpeed: 19, spread: 1.35, lead: 0.6,
+  // Aallot. n on aallon numero (1, 2, 3…)
+  wave: {
+    pause: 3,
+    normal: n => 4 + n,
+    fast: n => (n < 2 ? 0 : Math.min(8, n)),
+    big: n => (n < 3 ? 0 : Math.min(4, Math.floor(n / 3) + (n > 5 ? 1 : 0))),
+    atOnce: n => Math.min(8, 4 + Math.floor(n / 2)),
+    bonusSeconds: n => Math.min(32, 18 + 3 * n),
+    throwPace: n => Math.max(0.6, 1 - 0.06 * (n - 1)), // pienempi = useammin heittoja
   },
 
-  points: { hit: 10, body: 100, head: 150 },
+  // Lumiukkotyypit. pool = montako voi olla kentällä yhtä aikaa.
+  enemies: {
+    normal: { pool: 6, size: 1, health: 3, headDamage: 3, speed: 3.9, points: 100, headPoints: 150 },
+    fast: { pool: 4, size: 0.62, health: 1, headDamage: 1, speed: 6.3, points: 80, headPoints: 80, charge: true },
+    big: { pool: 2, size: 1.9, health: 10, headDamage: 2, speed: 2.3, points: 400, headPoints: 400, giant: true },
+  },
+  enemy: {
+    spawnGap: 0.6, keepDistance: 11, sight: 32,
+    throwMin: 2, throwMax: 3.6, windup: 0.5,
+    ballSpeed: 19, spread: 1.35, lead: 0.6, gravity: 11,
+    giantSpeed: 15, giantRadius: 0.42, giantSplash: 2.2,
+    lobSpread: 1, lobRange: 42, // kaariheitto, kun pelaaja on katolla
+  },
+
+  combo: { window: 4, max: 5 },
+  pickups: { every: 11, atOnce: 3, radius: 1.5, fullHeartPoints: 100 },
+  points: { hit: 10 },
 };

@@ -1,5 +1,5 @@
 // Näppäimet, hiiri ja hiiren lukitus.
-export const input = { x: 0, z: 0, run: false, jump: 0, fire: false, hook: false, yaw: 0, pitch: 0, sens: 1, locked: false, free: false };
+export const input = { x: 0, z: 0, run: false, jump: 0, giant: false, fire: false, hook: false, yaw: 0, pitch: 0, sens: 1, locked: false, free: false };
 const down = new Set();
 const KEYS = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Space: 1, ShiftLeft: 1, ShiftRight: 1, KeyE: 1 };
 let mouseHook = false, edge = 0;
@@ -11,13 +11,14 @@ function refresh() {
   input.run = !!on('ShiftLeft', 'ShiftRight');
   input.hook = mouseHook || !!on('KeyE');
 }
-export function releaseAll() { down.clear(); mouseHook = false; input.fire = false; input.jump = 0; edge = 0; refresh(); }
+export function releaseAll() { down.clear(); mouseHook = false; input.fire = input.giant = false; input.jump = 0; edge = 0; refresh(); }
 
 export function initInput(canvas, { active, onPause, onMute, onEnter, onFree }) {
   addEventListener('keydown', e => {
     if (e.code === 'KeyM' && !e.repeat) onMute();
     if (e.code === 'Escape' && input.free) return onPause();
     if (e.code === 'Enter' && e.target.id !== 'play') return onEnter();
+    if (active() && e.code === 'KeyQ' && !e.repeat) input.giant = true;
     if (!active() || !KEYS[e.code]) return;
     e.preventDefault();
     if (e.code === 'Space' && !e.repeat) input.jump = 0.14; // hyppy muistetaan hetken

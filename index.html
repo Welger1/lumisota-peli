@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Lumisota Helsinki</title>
-<meta name="claude:search" content="Selaimessa pelattava ensimmäisen persoonan lumisota laatikkomaisella talvisella torilla Helsingissä. Pelaaja heittää lumipalloja neljää lumiukkoa kohti, liikkuu tarttumakoukulla katoille ja kerää pisteitä 60 sekunnin kierroksessa. A first-person 3D snowball shooter with a grappling hook, made with Three.js, in blue winter dusk.">
+<meta name="claude:search" content="Selaimessa pelattava ensimmäisen persoonan lumisota laatikkomaisella talvisella torilla Helsingissä. Pelaaja hajottaa lumiukkoja aalto kerrallaan aikaa vastaan, liikkuu tarttumakoukulla katoille ja kerää sieltä glögiä ja jättilumipalloja. A first-person 3D wave-based snowball shooter with a grappling hook, made with Three.js, in blue winter dusk.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -19,7 +19,10 @@
   <div id="cross"><i></i><i></i><i></i><i></i></div>
   <div id="marker"></div>
   <div id="pops"></div>
-  <div id="hook">Koukku</div>
+  <div id="wave"></div>
+  <div id="banner"></div>
+  <div id="combo"><span id="combotext"></span><i id="combobar"></i></div>
+  <div id="tools"><span id="hook">Koukku</span><span id="giants">Q Jättipallo 0</span></div>
   <div id="hurt"></div>
   <div id="hurtdir"></div>
   <div id="count"></div>
@@ -27,13 +30,14 @@
 
 <main id="menu">
   <h1 id="title">Lumisota</h1>
-  <p id="lead">Lumiukot ovat vallanneet torin. Sinulla on 60 sekuntia aikaa ottaa se takaisin.</p>
+  <p id="lead">Lumiukot ovat vallanneet torin. Hajota ne aalto kerrallaan ja ansaitse lisäaikaa. Hae katoilta glögiä ja jättipalloja.</p>
   <dl id="stats" hidden></dl>
   <button id="play" disabled>Ladataan…</button>
   <ul id="keys">
     <li><kbd>W A S D</kbd> liiku</li>
     <li><kbd>Hiiri vasen</kbd> heitä</li>
     <li><kbd>Hiiri oikea</kbd> tai <kbd>E</kbd> pidä koukkua</li>
+    <li><kbd>Q</kbd> heitä jättipallo</li>
     <li><kbd>Väli</kbd> hyppää</li>
     <li><kbd>Shift</kbd> juokse</li>
     <li><kbd>Esc</kbd> tauko</li>

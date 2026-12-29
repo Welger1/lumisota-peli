@@ -5,7 +5,8 @@ import { buildWorld, playerStart } from './world.js';
 import { buildNav } from './nav.js';
 import { input, initInput, lockMouse, releaseAll, updateInput } from './input.js';
 import { player, look, resetPlayer, updatePlayer, updateLook } from './player.js';
-import { enemies, targets, initEnemies, resetEnemies, updateEnemies, hurtEnemy } from './enemies.js';
+import { enemies, targets, initEnemies, clearEnemies, startWave, remaining, updateEnemies, hurtEnemy } from './enemies.js';
+import { pickups, initPickups, resetPickups, updatePickups } from './pickups.js';
 import { initEffects, clearEffects, throwBall, updateEffects } from './effects.js';
 import { raycast } from './physics.js';
 import { initAudio, toggleMute, sound } from './audio.js';
@@ -23,7 +24,7 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(78, 1, 0.0
 scene.add(camera);
 const world = buildWorld(scene);
 buildNav(playerStart.x, playerStart.z);
-initEnemies(scene); initEffects(scene); ui.init();
+initEnemies(scene); initPickups(scene); initEffects(scene); ui.init();
 
 // ---- Kädet ja köysi ----
 const cube = new THREE.BoxGeometry(1, 1, 1), hands = new THREE.Group(), right = new THREE.Group(), left = new THREE.Group();
@@ -39,15 +40,27 @@ claw.scale.setScalar(0.22); rope.frustumCulled = false; scene.add(rope, claw);
 const from = new THREE.Vector3(), to = new THREE.Vector3();
 
 // ---- Kierroksen tila ----
-const game = { state: 'menu', time: 0, count: 0, score: 0, smashed: 0, thrown: 0, hits: 0, delay: 0, swing: 0, shake: 0, resume: 'play' };
+const game = { state: 'menu', time: 0, count: 0, score: 0, smashed: 0, thrown: 0, hits: 0, delay: 0, swing: 0, shake: 0, resume: 'play', wave: 0, rest: 0, combo: 1, comboT: 0, giants: 0, now: 0 };
 const body = { x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0 };
 const active = () => game.state === 'play' || game.state === 'count';
 
 function newRound() {
-  releaseAll(); clearEffects(); resetPlayer(); resetEnemies();
-  Object.assign(game, { state: 'count', time: CFG.round.seconds, count: CFG.round.countdown + 0.99, score: 0, smashed: 0, thrown: 0, hits: 0, delay: 0, swing: 0, shake: 0 });
+  releaseAll(); clearEffects(); resetPlayer(); clearEnemies(); resetPickups();
+  Object.assign(game, { state: 'count', time: CFG.round.seconds, count: CFG.round.countdown + 0.99, score: 0, smashed: 0, thrown: 0, hits: 0, delay: 0, swing: 0, shake: 0, wave: 0, rest: 0, combo: 1, comboT: 0, giants: 1 });
+  ui.wave(1, 0); ui.combo(1, 0); ui.giants(1);
   ui.score(0); ui.hearts(player.hearts); ui.time(game.time); ui.play();
 }
+// ---- Aallot ja kombo ----
+function nextWave() {
+  game.wave++; startWave(game.wave); sound.wave();
+  const W = CFG.wave, n = game.wave;
+  ui.banner(`Aalto ${n}`, W.big(n) && !W.big(n - 1) ? 'Varo isoa lumiukkoa' : W.fast(n) && !W.fast(n - 1) ? 'Varo nopeita pikku-ukkoja' : `${remaining()} lumiukkoa`);
+}
+function waveDone() {
+  const bonus = CFG.wave.bonusSeconds(game.wave); game.time = Math.min(CFG.round.maxSeconds, game.time + bonus); game.rest = CFG.wave.pause;
+  ui.banner('Aalto voitettu', `+${bonus} sekuntia`); sound.go();
+}
+function points(p, label = '') { p *= game.combo; game.score += p; ui.score(game.score); if (label !== null) ui.pop(`${label}+${p}`); }
 function start() {
   if (active()) return;
   initAudio(); lockMouse(canvas);
@@ -62,34 +75,54 @@ function pause() {
 function finish(frozen) {
   game.state = 'over'; releaseAll(); sound.end();
   if (document.pointerLockElement) document.exitPointerLock();
-  const old = +store.get('lumisota-ennatys') || 0, best = Math.max(old, game.score);
-  if (best > old) store.set('lumisota-ennatys', best);
+  const old = +store.get('lumisota-ennatys-2') || 0, best = Math.max(old, game.score);
+  if (best > old) store.set('lumisota-ennatys-2', best);
   ui.menu({
     title: frozen ? 'Jäädyit!' : 'Aika loppui',
     lead: game.score > old ? 'Uusi ennätys! Hienosti heitetty.' : frozen ? 'Pysy liikkeessä ja hae suojaa lumivalleista.' : 'Hyvä kierros. Pystytkö parempaan?',
     button: 'Uusi yritys',
-    stats: [['Pisteet', game.score], ['Hajotetut lumiukot', game.smashed], ['Osumatarkkuus', game.thrown ? Math.round(game.hits / game.thrown * 100) + ' %' : '0 %'], ['Ennätys', best]],
+    stats: [['Pisteet', game.score], ['Aalto', game.wave], ['Hajotetut lumiukot', game.smashed], ['Osumatarkkuus', game.thrown ? Math.round(game.hits / game.thrown * 100) + ' %' : '0 %'], ['Ennätys', best]],
   });
 }
 
-function throwSnow() {
-  game.delay = CFG.player.throwDelay; game.swing = 1; game.thrown++; sound.throw();
+function throwSnow(giant) {
+  const B = giant ? CFG.giant : CFG.ball;
+  game.delay = CFG.player.throwDelay; game.swing = 1; if (!giant) game.thrown++; sound.throw();
+  if (giant) { game.giants--; ui.giants(game.giants); }
   const ex = player.x, ey = player.y + CFG.player.eye, ez = player.z, d = raycast(ex, ey, ez, look.x, look.y, look.z, 40).t;
   const c = Math.cos(input.yaw), s = Math.sin(input.yaw);
   let sx = ex + c * 0.2, sy = ey - 0.12, sz = ez - s * 0.2; if (d < 1.5) { sx = ex; sy = ey; sz = ez; }
-  const aim = Math.max(d, 6), dx = ex + look.x * aim - sx, dy = ey + look.y * aim - sy, dz = ez + look.z * aim - sz, l = Math.hypot(dx, dy, dz), v = CFG.ball.speed / l;
-  throwBall(true, sx, sy, sz, dx * v, dy * v + 0.5, dz * v, CFG.ball.gravity);
+  const aim = Math.max(d, 6), dx = ex + look.x * aim - sx, dy = ey + look.y * aim - sy, dz = ez + look.z * aim - sz, l = Math.hypot(dx, dy, dz), v = B.speed / l;
+  throwBall({ mine: true, x: sx, y: sy, z: sz, vx: dx * v, vy: dy * v + (giant ? 1.5 : 0.5), vz: dz * v, g: B.gravity, r: B.radius, splash: giant ? B.splash : 0 });
+}
+function damage(e, amount, head) {
+  const dead = hurtEnemy(e, amount); game.comboT = CFG.combo.window;
+  if (dead) {
+    game.smashed++; sound.smash(game.combo); points(head ? e.type.headPoints : e.type.points, head && e.kind === 'normal' ? 'Pääosuma ' : '');
+    game.combo = Math.min(CFG.combo.max, game.combo + 1);
+  } else { sound.hit(); points(CFG.points.hit, null); }
 }
 function onEnemy(target) {
-  if (game.state !== 'play') return;
-  game.hits++; ui.marker(); let p = CFG.points.hit;
-  if (hurtEnemy(target)) { p = target.head ? CFG.points.head : CFG.points.body; game.smashed++; sound.smash(); ui.pop(target.head ? `Pääosuma +${p}` : `+${p}`); } else sound.hit();
-  game.score += p; ui.score(game.score);
+  if (game.state !== 'play' || !target.owner.alive) return;
+  game.hits++; ui.marker(); damage(target.owner, target.head ? target.owner.type.headDamage : 1, target.head);
 }
+function onSplash(ball, x, y, z) {
+  if (game.state !== 'play') return;
+  sound.boom();
+  if (ball.mine) {
+    for (const e of enemies) if (e.alive && Math.hypot(e.x - x, e.y + 0.8 * e.s - y, e.z - z) < ball.splash + 0.4 * e.s) { ui.marker(); damage(e, CFG.giant.damage, false); }
+  } else if (Math.hypot(player.x - x, player.y + 0.9 - y, player.z - z) < ball.splash) onPlayer(ball.vx, ball.vz);
+}
+function onPick(p) {
+  sound.pick();
+  if (p.kind === 'giant') { game.giants = Math.min(CFG.giant.max, game.giants + 1); ui.giants(game.giants); ui.pop('Jättilumipallo'); }
+  else if (player.hearts < CFG.round.hearts) { player.hearts++; ui.hearts(player.hearts); ui.pop('Glögi: +1 elämä'); }
+  else points(CFG.pickups.fullHeartPoints, 'Glögi ');
+}
+// (vx, vz) on suunta, johon osuma liikkui
 function onPlayer(vx, vz) {
   if (game.state !== 'play' || player.safe > 0) return;
-  player.safe = CFG.player.invulnerable; player.hearts--; game.shake = 1; sound.hurt(); ui.hearts(player.hearts);
-  // Pallon tulosuunta suhteessa katseeseen: 0 = edestä, positiivinen = oikealta
+  player.safe = CFG.player.invulnerable; player.hearts--; game.shake = 1; game.combo = 1; sound.hurt(); ui.hearts(player.hearts);
   const c = Math.cos(input.yaw), s = Math.sin(input.yaw), dx = -vx, dz = -vz;
   ui.hurt(Math.atan2(dx * c - dz * s, -(dx * s + dz * c)));
   if (player.hearts <= 0) finish(true);
@@ -102,15 +135,26 @@ function update(dt) {
   if (game.state === 'count') {
     const n = Math.floor(game.count); game.count -= dt; const m = Math.floor(game.count);
     ui.count(m > 0 ? m : ''); if (m !== n && m > 0) sound.tick(); updateLook();
-    if (m <= 0) { game.state = 'play'; sound.go(); input.jump = 0; }
+    if (m <= 0) { game.state = 'play'; input.jump = 0; nextWave(); }
     return;
   }
-  game.time -= dt; ui.time(Math.max(0, game.time));
-  updatePlayer(dt); updateEnemies(dt);
-  game.delay -= dt; if (input.fire && game.delay <= 0) throwSnow();
+  game.now += dt;
+  if (game.rest > 0) { game.rest -= dt; if (game.rest <= 0) nextWave(); } // kello seisoo aaltojen välissä
+  else game.time -= dt;
+  ui.time(Math.max(0, game.time));
+  updatePlayer(dt); updateEnemies(dt, onPlayer); if (game.state !== 'play') return;
+  updatePickups(dt, game.now, onPick);
+  if (game.combo > 1) { game.comboT -= dt; if (game.comboT <= 0) game.combo = 1; }
+  ui.combo(game.combo, game.comboT / CFG.combo.window);
+  game.delay -= dt;
+  if (input.giant && game.giants > 0) throwSnow(true); else if (input.fire && game.delay <= 0) throwSnow(false);
+  input.giant = false;
   const r = CFG.player.radius; body.x0 = player.x - r; body.x1 = player.x + r; body.z0 = player.z - r; body.z1 = player.z + r; body.y0 = player.y; body.y1 = player.y + CFG.player.height;
-  updateEffects(dt, targets, body, onEnemy, onPlayer);
-  if (game.state === 'play' && game.time <= 0) finish(false);
+  updateEffects(dt, targets, body, onEnemy, onPlayer, onSplash);
+  if (game.state !== 'play') return;
+  const left = remaining(); ui.wave(game.wave, left);
+  if (!left && game.rest <= 0) waveDone();
+  if (game.time <= 0) finish(false);
 }
 
 function view(dt, now) {
@@ -161,6 +205,13 @@ function frame(ms) {
   adapt(raw); update(dt); view(dt, ms / 1000); renderer.render(scene, camera);
 }
 
+// Alkuvalikon taustalle yksi lumiukko kutakin tyyppiä
+function showCast() {
+  for (const [kind, x, z, yaw] of [['normal', 5, 10, 2.9], ['fast', 5.5, 17, 3.3], ['big', 2, 5, 3.1]]) {
+    const e = enemies.find(o => o.kind === kind); e.g.position.set(x, 0, z); e.g.rotation.y = yaw; e.g.scale.setScalar(e.type.size); e.g.visible = true;
+  }
+}
+
 // ---- Käynnistys ----
 initInput(canvas, {
   active, onPause: pause, onEnter: start, onMute() { ui.note(toggleMute() ? 'Äänet pois' : ''); },
@@ -173,11 +224,14 @@ addEventListener('resize', resize); resize();
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); pause(); ui.note('Näytönohjain katkaisi yhteyden. Lataa sivu uudelleen.'); });
 
 // Piirretään kaikki kerran etukäteen, jotta ensimmäinen heitto tai koukku ei nykäise
-resetPlayer(); resetEnemies(); view(0, 0); hands.visible = rope.visible = claw.visible = true;
+resetPlayer(); view(0, 0); hands.visible = rope.visible = claw.visible = true;
+const hidden = []; scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
 renderer.compile(scene, camera); renderer.render(scene, camera);
+hidden.forEach(o => { o.visible = false; });
 renderer.shadowMap.autoUpdate = false; // kenttä ei liiku, joten varjot lasketaan vain kerran
-ui.menu({ title: 'Lumisota', lead: 'Lumiukot ovat vallanneet torin. Sinulla on 60 sekuntia aikaa ottaa se takaisin.', button: 'Pelaa' });
+clearEnemies(); resetPickups(); showCast();
+ui.menu({ title: 'Lumisota', lead: 'Lumiukot ovat vallanneet torin. Hajota ne aalto kerrallaan ja ansaitse lisäaikaa. Hae katoilta glögiä ja jättipalloja.', button: 'Pelaa' });
 if (matchMedia('(hover:none) and (pointer:coarse)').matches) ui.note('Peli tarvitsee näppäimistön ja hiiren. Avaa se tietokoneella.');
 requestAnimationFrame(t => { prev = t; frame(t); });
 
-export const debug = { finish, pause, scene, camera, game, player, input, enemies, renderer, quality, update, start };
+export const debug = { pickups, startWave, remaining, finish, pause, scene, camera, game, player, input, enemies, renderer, quality, update, start };
