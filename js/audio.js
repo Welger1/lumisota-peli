@@ -22,7 +22,8 @@ function tone(f0, f1, t, v, type = 'sine') {
   o.type = type; o.frequency.setValueAtTime(f0, n); o.frequency.exponentialRampToValueAtTime(f1, n + t); o.connect(env(v, t)); o.start(n); o.stop(n + t);
 }
 export const sound = {
-  throw: () => hiss(700, 2400, 0.14, 0.5),
+  throw: giant => { const k = giant ? 0.6 : 1; hiss(900 * k, 2600 * k, 0.13, 0.45); tone(260 * k, 95 * k, 0.16, 0.4, 'triangle'); tone(520 * k, 210 * k, 0.07, 0.12, 'sawtooth'); },
+  latch: () => { tone(1500, 900, 0.03, 0.09, 'square'); hiss(3500, 2500, 0.03, 0.12); },
   enemyThrow: (d, giant) => hiss(giant ? 200 : 500, giant ? 600 : 1500, giant ? 0.35 : 0.16, (giant ? 0.8 : 0.4) / (1 + d * 0.12)),
   step: () => hiss(2600, 1300, 0.09, 0.16),
   jump: () => hiss(900, 1700, 0.1, 0.15),

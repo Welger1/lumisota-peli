@@ -9,6 +9,7 @@ import { enemies, targets, initEnemies, clearEnemies, startWave, remaining, upda
 import { pickups, initPickups, resetPickups, updatePickups } from './pickups.js';
 import { initEffects, clearEffects, throwBall, updateEffects } from './effects.js';
 import { raycast } from './physics.js';
+import { initWeapon, resetWeapon, showWeapon, ropeStart, ready, trigger, updateWeapon, poseWeapon } from './weapon.js';
 import { initAudio, toggleMute, sound } from './audio.js';
 import { ui } from './ui.js';
 
@@ -26,27 +27,23 @@ const world = buildWorld(scene);
 buildNav(playerStart.x, playerStart.z);
 initEnemies(scene); initPickups(scene); initEffects(scene); ui.init();
 
-// ---- Kädet ja köysi ----
-const cube = new THREE.BoxGeometry(1, 1, 1), hands = new THREE.Group(), right = new THREE.Group(), left = new THREE.Group();
-{
-  const mat = c => new THREE.MeshLambertMaterial({ color: c }), add = (g, m, x, y, z, w, h, d) => { const b = new THREE.Mesh(cube, m); b.position.set(x, y, z); b.scale.set(w, h, d); g.add(b); };
-  const coat = mat(0x23407a), mitten = mat(0xe0483e), snow = mat(0xffffff), metal = mat(0x59647c), warm = mat(0xff8a3d);
-  add(right, coat, 0, 0, 0.12, 0.1, 0.1, 0.26); add(right, mitten, 0, 0.01, -0.05, 0.11, 0.1, 0.12); add(right, snow, 0, 0.085, -0.07, 0.09, 0.09, 0.09);
-  add(left, coat, 0, 0, 0.12, 0.1, 0.1, 0.26); add(left, mitten, 0, 0, -0.04, 0.11, 0.1, 0.1); add(left, metal, 0, 0.06, -0.08, 0.06, 0.07, 0.22); add(left, warm, 0, 0.06, -0.2, 0.09, 0.03, 0.03);
-  hands.add(right, left); hands.scale.setScalar(0.72); hands.position.set(0, -0.085, -0.1); camera.add(hands);
-}
-const rope = new THREE.Mesh(cube, new THREE.MeshBasicMaterial({ color: 0xff8a3d })), claw = new THREE.Mesh(cube, rope.material);
+// ---- Ase ja köysi ----
+initWeapon(camera);
+const cube = new THREE.BoxGeometry(1, 1, 1);
+const ropeGeo = new THREE.BoxGeometry(1, 1, 1), rp = ropeGeo.attributes.position; // köysi kapenee kättä kohti
+for (let i = 0; i < rp.count; i++) if (rp.getZ(i) < 0) rp.setXY(i, rp.getX(i) * 0.25, rp.getY(i) * 0.25);
+const rope = new THREE.Mesh(ropeGeo, new THREE.MeshBasicMaterial({ color: 0xff8a3d })), claw = new THREE.Mesh(cube, rope.material);
 claw.scale.setScalar(0.22); rope.frustumCulled = false; scene.add(rope, claw);
 const from = new THREE.Vector3(), to = new THREE.Vector3();
 
 // ---- Kierroksen tila ----
-const game = { state: 'menu', time: 0, count: 0, score: 0, smashed: 0, thrown: 0, hits: 0, delay: 0, swing: 0, shake: 0, resume: 'play', wave: 0, rest: 0, combo: 1, comboT: 0, giants: 0, now: 0 };
+const game = { state: 'menu', time: 0, count: 0, score: 0, smashed: 0, thrown: 0, hits: 0, shake: 0, resume: 'play', wave: 0, rest: 0, combo: 1, comboT: 0, giants: 0, now: 0 };
 const body = { x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0 };
 const active = () => game.state === 'play' || game.state === 'count';
 
 function newRound() {
-  releaseAll(); clearEffects(); resetPlayer(); clearEnemies(); resetPickups();
-  Object.assign(game, { state: 'count', time: CFG.round.seconds, count: CFG.round.countdown + 0.99, score: 0, smashed: 0, thrown: 0, hits: 0, delay: 0, swing: 0, shake: 0, wave: 0, rest: 0, combo: 1, comboT: 0, giants: 1 });
+  releaseAll(); clearEffects(); resetPlayer(); clearEnemies(); resetPickups(); resetWeapon();
+  Object.assign(game, { state: 'count', time: CFG.round.seconds, count: CFG.round.countdown + 0.99, score: 0, smashed: 0, thrown: 0, hits: 0, shake: 0, wave: 0, rest: 0, combo: 1, comboT: 0, giants: 1 });
   ui.wave(1, 0); ui.combo(1, 0); ui.giants(1);
   ui.score(0); ui.hearts(player.hearts); ui.time(game.time); ui.play();
 }
@@ -85,14 +82,13 @@ function finish(frozen) {
   });
 }
 
-function throwSnow(giant) {
-  const B = giant ? CFG.giant : CFG.ball;
-  game.delay = CFG.player.throwDelay; game.swing = 1; if (!giant) game.thrown++; sound.throw();
-  if (giant) { game.giants--; ui.giants(game.giants); }
+// Linko laukeaa: pallo lähtee kiskon kärjestä kohti tähtäintä
+function launch(giant) {
+  const B = giant ? CFG.giant : CFG.ball; if (!giant) game.thrown++; sound.throw(giant); updateLook();
   const ex = player.x, ey = player.y + CFG.player.eye, ez = player.z, d = raycast(ex, ey, ez, look.x, look.y, look.z, 40).t;
   const c = Math.cos(input.yaw), s = Math.sin(input.yaw);
-  let sx = ex + c * 0.2, sy = ey - 0.12, sz = ez - s * 0.2; if (d < 1.5) { sx = ex; sy = ey; sz = ez; }
-  const aim = Math.max(d, 6), dx = ex + look.x * aim - sx, dy = ey + look.y * aim - sy, dz = ez + look.z * aim - sz, l = Math.hypot(dx, dy, dz), v = B.speed / l;
+  let sx = ex + c * 0.14 + look.x * 0.7, sy = ey - 0.16 + look.y * 0.7, sz = ez - s * 0.14 + look.z * 0.7; if (d < 2) { sx = ex; sy = ey; sz = ez; }
+  const aim = Math.max(d, 6), dx = ex + look.x * aim - sx, dy = ey + look.y * aim - sy, dz = ez + look.z * aim - sz, v = B.speed / Math.hypot(dx, dy, dz);
   throwBall({ mine: true, x: sx, y: sy, z: sz, vx: dx * v, vy: dy * v + (giant ? 1.5 : 0.5), vz: dz * v, g: B.gravity, r: B.radius, splash: giant ? B.splash : 0 });
 }
 function damage(e, amount, head) {
@@ -146,9 +142,11 @@ function update(dt) {
   updatePickups(dt, game.now, onPick);
   if (game.combo > 1) { game.comboT -= dt; if (game.comboT <= 0) game.combo = 1; }
   ui.combo(game.combo, game.comboT / CFG.combo.window);
-  game.delay -= dt;
-  if (input.giant && game.giants > 0) throwSnow(true); else if (input.fire && game.delay <= 0) throwSnow(false);
-  input.giant = false;
+  updateWeapon(dt, launch);
+  if (ready()) {
+    if (input.giant && game.giants > 0) { game.giants--; ui.giants(game.giants); trigger(true); } else if (input.fire || input.tap) trigger(false);
+    input.giant = input.tap = false; // Q muistetaan, jos linko on vielä virittymässä
+  }
   const r = CFG.player.radius; body.x0 = player.x - r; body.x1 = player.x + r; body.z0 = player.z - r; body.z1 = player.z + r; body.y0 = player.y; body.y1 = player.y + CFG.player.height;
   updateEffects(dt, targets, body, onEnemy, onPlayer, onSplash);
   if (game.state !== 'play') return;
@@ -160,7 +158,7 @@ function update(dt) {
 function view(dt, now) {
   world.snow.material.uniforms.t.value = now % 600;
   const inGame = game.state === 'play' || game.state === 'count' || game.state === 'pause';
-  hands.visible = inGame;
+  showWeapon(inGame);
   const h = player.hook, pull = inGame && h.on;
   rope.visible = claw.visible = pull;
   if (!inGame) {
@@ -168,17 +166,15 @@ function view(dt, now) {
     camera.position.set(4 + a * 5, 6.5, 29); camera.lookAt(-5 + a * 2, 6, -12); setFov(62, dt); return;
   }
   const speed = Math.hypot(player.vx, player.vz), bob = player.grounded && !calm ? Math.sin(player.walked * 2.4) * Math.min(1, speed / 8) : 0;
-  game.shake = Math.max(0, game.shake - dt * 3); game.swing = Math.max(0, game.swing - dt * 5);
+  game.shake = Math.max(0, game.shake - dt * 3);
   const sh = calm ? 0 : game.shake * 0.03;
   camera.position.set(player.x, player.y + CFG.player.eye + player.stepLift + bob * 0.035, player.z);
   camera.rotation.set(input.pitch + Math.sin(now * 61) * sh, input.yaw, Math.sin(now * 47) * sh, 'YXZ');
   setFov(calm ? 78 : 78 + Math.min(12, Math.max(0, speed - 8) * 0.8), dt);
-  const sw = Math.sin(game.swing * Math.PI);
-  right.position.set(0.23 - sw * 0.08, -0.2 + bob * 0.008 + sw * 0.09, -0.42 - sw * 0.14); right.rotation.set(-sw * 0.7, 0.12, 0);
-  left.position.set(-0.23, -0.2 - bob * 0.008 + (pull ? 0.05 : 0), -0.42); left.rotation.set(0.08, -0.12, 0);
+  poseWeapon(dt, { yaw: input.yaw, pitch: input.pitch, bob, hooking: h.on, calm });
   if (pull) {
-    camera.updateMatrixWorld(); from.set(-0.17, -0.18, -0.55).applyMatrix4(camera.matrixWorld); to.set(h.x, h.y, h.z);
-    const l = from.distanceTo(to); rope.position.copy(from).lerp(to, 0.5); rope.scale.set(0.035, 0.035, l); rope.lookAt(to); claw.position.copy(to);
+    camera.updateMatrixWorld(); ropeStart(from).applyMatrix4(camera.matrixWorld); to.set(h.x, h.y, h.z);
+    const l = from.distanceTo(to); rope.position.copy(from).lerp(to, 0.5); rope.scale.set(0.05, 0.05, l); rope.lookAt(to); claw.position.copy(to);
   }
   const aim = raycast(player.x, player.y + CFG.player.eye, player.z, look.x, look.y, look.z, CFG.hook.range);
   ui.aim(!!aim.box && h.wait <= 0, h.wait <= 0 && !h.on);
@@ -224,7 +220,7 @@ addEventListener('resize', resize); resize();
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); pause(); ui.note('Näytönohjain katkaisi yhteyden. Lataa sivu uudelleen.'); });
 
 // Piirretään kaikki kerran etukäteen, jotta ensimmäinen heitto tai koukku ei nykäise
-resetPlayer(); view(0, 0); hands.visible = rope.visible = claw.visible = true;
+resetPlayer(); view(0, 0); rope.visible = claw.visible = true;
 const hidden = []; scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
 renderer.compile(scene, camera); renderer.render(scene, camera);
 hidden.forEach(o => { o.visible = false; });
@@ -234,4 +230,4 @@ ui.menu({ title: 'Lumisota', lead: 'Lumiukot ovat vallanneet torin. Hajota ne aa
 if (matchMedia('(hover:none) and (pointer:coarse)').matches) ui.note('Peli tarvitsee näppäimistön ja hiiren. Avaa se tietokoneella.');
 requestAnimationFrame(t => { prev = t; frame(t); });
 
-export const debug = { pickups, startWave, remaining, finish, pause, scene, camera, game, player, input, enemies, renderer, quality, update, start };
+export const debug = { launch, view, trigger, updateWeapon, pickups, startWave, remaining, finish, pause, scene, camera, game, player, input, enemies, renderer, quality, update, start };

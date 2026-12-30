@@ -1,5 +1,5 @@
 // Näppäimet, hiiri ja hiiren lukitus.
-export const input = { x: 0, z: 0, run: false, jump: 0, giant: false, fire: false, hook: false, yaw: 0, pitch: 0, sens: 1, locked: false, free: false };
+export const input = { x: 0, z: 0, run: false, jump: 0, giant: false, tap: false, fire: false, hook: false, yaw: 0, pitch: 0, sens: 1, locked: false, free: false };
 const down = new Set();
 const KEYS = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Space: 1, ShiftLeft: 1, ShiftRight: 1, KeyE: 1 };
 let mouseHook = false, edge = 0;
@@ -11,7 +11,7 @@ function refresh() {
   input.run = !!on('ShiftLeft', 'ShiftRight');
   input.hook = mouseHook || !!on('KeyE');
 }
-export function releaseAll() { down.clear(); mouseHook = false; input.fire = input.giant = false; input.jump = 0; edge = 0; refresh(); }
+export function releaseAll() { down.clear(); mouseHook = false; input.fire = input.giant = input.tap = false; input.jump = 0; edge = 0; refresh(); }
 
 export function initInput(canvas, { active, onPause, onMute, onEnter, onFree }) {
   addEventListener('keydown', e => {
@@ -38,7 +38,7 @@ export function initInput(canvas, { active, onPause, onMute, onEnter, onFree }) 
   });
   addEventListener('mousedown', e => {
     if (!active()) return;
-    if (e.button === 0) input.fire = true;
+    if (e.button === 0) input.fire = input.tap = true; // tap: nopeakin napautus laukaisee
     if (e.button === 2) { mouseHook = true; refresh(); }
   });
   addEventListener('mouseup', e => {

@@ -6,12 +6,15 @@ export const CFG = {
     walk: 7.5, run: 11, accel: 70, airAccel: 22,
     jump: 8.6, gravity: 22,
     radius: 0.35, height: 1.75, eye: 1.6, step: 0.5,
-    throwDelay: 0.26, invulnerable: 0.9,
+    invulnerable: 0.9,
   },
+
+  // Lumilinko. cycle = aika laukausten välillä sekunteina, release = kelkan matka kiskoa pitkin.
+  weapon: { cycle: 0.28, release: 0.05, settle: 0.04, x: 0.235, y: -0.225, z: -0.43, tilt: 0.06, turn: 0.08, roll: 0 },
 
   hook: { range: 45, speed: 25, accel: 110, cooldown: 0.5, ledgeHelp: 3.5 },
 
-  ball: { speed: 46, gravity: 7, radius: 0.16, life: 4.5 },
+  ball: { speed: 52, gravity: 7, radius: 0.16, life: 4.5 },
   giant: { speed: 30, gravity: 9, radius: 0.5, splash: 4.5, damage: 6, max: 3 },
 
   // Aallot. n on aallon numero (1, 2, 3…)
