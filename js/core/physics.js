@@ -13,6 +13,17 @@ export function setSolids(list) {
   solids.push(...list);
 }
 
+// Liikkuvat ja hajoavat esineet lisäävät ja poistavat omat laatikkonsa
+export function addSolids(list) {
+  solids.push(...list);
+}
+
+export function removeSolids(list) {
+  const removed = new Set(list);
+  const kept = solids.filter((box) => !removed.has(box));
+  setSolids(kept);
+}
+
 // Janan osuus, joka on laatikon sisällä. rayBox käyttää näitä väliaikaisesti.
 let near = 0;
 let far = Infinity;

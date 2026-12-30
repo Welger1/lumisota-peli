@@ -1,6 +1,8 @@
 // Kynttilöiden liekit, niiden hehku ja ikkunoista lankeavat valokiilat.
 import * as THREE from 'three';
 
+const WHITE = new THREE.Color(0xfff3c0);
+
 const FLICKER = `
   float flicker(float seed, float time) {
     return 0.82 + 0.12 * sin(time * 9.0 + seed * 7.1) + 0.06 * sin(time * 23.0 + seed * 3.7);
@@ -9,7 +11,7 @@ const FLICKER = `
 // Liekit ovat pieniä laatikoita, jotka lepattavat näytönohjaimella
 export function createFlames(candles, clock) {
   const geometry = new THREE.BoxGeometry(0.09, 0.2, 0.09).translate(0, 0.1, 0);
-  const material = new THREE.MeshBasicMaterial({ color: 0xffd27a, fog: false });
+  const material = new THREE.MeshBasicMaterial({ fog: false });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.time = clock;
     shader.vertexShader = shader.vertexShader
@@ -24,7 +26,9 @@ export function createFlames(candles, clock) {
   };
   const mesh = new THREE.InstancedMesh(geometry, material, candles.length);
   const matrix = new THREE.Matrix4();
-  candles.forEach(({ x, y, z, size }, i) => {
+  const tint = new THREE.Color();
+  candles.forEach(({ x, y, z, size, color }, i) => {
+    mesh.setColorAt(i, tint.set(color).lerp(WHITE, 0.45));
     mesh.setMatrixAt(i, matrix.makeScale(size, size, size).setPosition(x, y, z));
   });
   mesh.frustumCulled = false;
@@ -35,13 +39,17 @@ export function createFlames(candles, clock) {
 export function createHalos(candles, clock, viewHeight) {
   const positions = new Float32Array(candles.length * 3);
   const sizes = new Float32Array(candles.length);
-  candles.forEach(({ x, y, z, size }, i) => {
+  const colors = new Float32Array(candles.length * 3);
+  const tint = new THREE.Color();
+  candles.forEach(({ x, y, z, size, color }, i) => {
+    tint.set(color).toArray(colors, i * 3);
     positions.set([x, y + 0.12 * size, z], i * 3);
     sizes[i] = size;
   });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+  geometry.setAttribute('tint', new THREE.BufferAttribute(colors, 3));
   const material = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -49,21 +57,25 @@ export function createHalos(candles, clock, viewHeight) {
     uniforms: { time: clock, viewHeight },
     vertexShader: `
       attribute float size;
+      attribute vec3 tint;
+      varying vec3 glowColor;
       uniform float time, viewHeight;
       varying float strength;
       ${FLICKER}
       void main() {
+        glowColor = tint;
         vec4 inView = modelViewMatrix * vec4(position, 1.0);
         strength = flicker(position.x + position.z * 1.7, time);
         gl_Position = projectionMatrix * inView;
         gl_PointSize = clamp(viewHeight * 0.95 * size / -inView.z, 2.0, 160.0);
       }`,
     fragmentShader: `
+      varying vec3 glowColor;
       varying float strength;
       void main() {
         float distance = length(gl_PointCoord - 0.5) * 2.0;
         float glow = pow(max(0.0, 1.0 - distance), 2.2) * strength;
-        gl_FragColor = vec4(vec3(1.0, 0.62, 0.26) * glow * 0.62, 1.0);
+        gl_FragColor = vec4(glowColor * glow * 0.7, 1.0);
       }`,
   });
   const halos = new THREE.Points(geometry, material);
@@ -75,14 +87,18 @@ export function createHalos(candles, clock, viewHeight) {
 export function createLightShafts(shafts) {
   const positions = [];
   const colors = [];
-  for (const { from, to, width, color, strength } of shafts) {
+  for (const { from, to, width, color, strength, isAlongX } of shafts) {
     const tint = new THREE.Color(color).multiplyScalar(strength);
     const half = width / 2;
+    const corner = (point, offset, light) => {
+      const [offX, offZ] = isAlongX ? [offset, 0] : [0, offset];
+      return [point.x + offX, point.y, point.z + offZ, light];
+    };
     const corners = [
-      [from.x, from.y, from.z - half, 1],
-      [from.x, from.y, from.z + half, 1],
-      [to.x, to.y, to.z + half * 1.5, 0],
-      [to.x, to.y, to.z - half * 1.5, 0],
+      corner(from, -half, 1),
+      corner(from, half, 1),
+      corner(to, half * 1.5, 0),
+      corner(to, -half * 1.5, 0),
     ];
     for (const i of [0, 1, 2, 0, 2, 3]) {
       const [x, y, z, light] = corners[i];

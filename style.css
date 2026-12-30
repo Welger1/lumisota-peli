@@ -398,3 +398,132 @@ select {
 #fade.on {
   opacity: 1;
 }
+
+/* Pomon elämäpalkki, aseet ja avain */
+#boss {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  width: min(620px, 56vw);
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: 24px;
+  line-height: 1.2;
+}
+#boss .track {
+  position: relative;
+  height: 16px;
+  margin-top: 6px;
+  background: #0b1322cc;
+  border: 3px solid #0b1322;
+}
+#boss i {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+}
+#bossbar {
+  background: #7fdcff;
+}
+#bosslag {
+  background: var(--snow);
+  transition: transform 0.7s 0.25s;
+}
+#boss.raging #bossbar {
+  background: #ff5a4a;
+}
+#weapons {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  gap: 6px;
+}
+#weapons span {
+  padding: 6px 12px;
+  background: #16233fcc;
+  color: var(--snow);
+  text-shadow: none;
+  font-size: 13px;
+}
+#weapons span.on {
+  background: var(--snow);
+  color: var(--night);
+}
+#key {
+  position: absolute;
+  left: 24px;
+  top: 58px;
+  padding: 6px 12px;
+  background: #f0c04c;
+  color: var(--night);
+  text-shadow: none;
+  font-size: 13px;
+}
+#hud.hushed > * {
+  visibility: hidden;
+}
+
+/* Esittelyklippi */
+#cinema {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+  font-family: var(--mono);
+}
+#cinema.on {
+  opacity: 1;
+}
+#cinema::before,
+#cinema::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12vh;
+  background: #000;
+}
+#cinema::before {
+  top: 0;
+}
+#cinema::after {
+  bottom: 0;
+}
+#cinema p {
+  position: absolute;
+  right: 24px;
+  bottom: calc(6vh - 10px);
+  z-index: 1;
+  margin: 0;
+  font:
+    600 15px Rubik,
+    sans-serif;
+  opacity: 0.7;
+}
+#card {
+  position: absolute;
+  left: 7vw;
+  bottom: 17vh;
+  font-size: clamp(48px, 10vw, 128px);
+  line-height: 1;
+  text-shadow: 0 6px 0 #0b1322;
+  opacity: 0;
+  transform: translateX(-30px);
+  transition:
+    opacity 0.35s,
+    transform 0.6s;
+}
+#card.on {
+  opacity: 1;
+  transform: none;
+}
+#card small {
+  display: block;
+  margin-top: 12px;
+  font:
+    600 clamp(18px, 2.4vw, 30px) Rubik,
+    sans-serif;
+  text-shadow: 0 2px 0 #0b1322;
+}

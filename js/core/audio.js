@@ -1,13 +1,16 @@
-// Äänet tehdään koodilla, joten äänitiedostoja ei tarvita.
-// hiss = suodatettu kohina (lumi, tuuli), tone = sävel, jonka korkeus liukuu.
+// Äänet tehdään koodilla, mutta kansion sounds/ omat tiedostot korvaavat ne (katso sounds/index.js).
+// Tässä ovat ääniyhteys, kaiku, omat tiedostot ja musiikki. Itse äänet ovat tiedostossa synth.js.
+
+import { MUSIC_FILES, SOUND_FILES } from '../../sounds/index.js';
+import { connectSynth, synth } from './synth.js';
 
 const VOLUME = 0.5;
 let ctx = null;
 let master = null;
-let noise = null;
 let isMuted = false;
 let echo = null;
 let echoAmount = 0;
+let musicOutput = null; // musiikki ohittaa kaiun
 
 // Selain sallii äänen vasta, kun pelaaja on painanut nappia
 export function initAudio() {
@@ -24,10 +27,13 @@ function createContext() {
   master = ctx.createGain();
   master.gain.value = isMuted ? 0 : VOLUME;
   master.connect(ctx.destination);
-  noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-  const samples = noise.getChannelData(0);
-  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  connectSynth(ctx, master);
   createEcho();
+  musicOutput = ctx.createGain();
+  musicOutput.gain.value = isMuted ? 0 : 1;
+  musicOutput.connect(ctx.destination);
+  loadSoundFiles();
+  if (wantedMusic) playMusic(wantedMusic);
 }
 
 // Ison salin kaiku: hiipuva kohina toimii huoneen jälkikaikuna
@@ -55,128 +61,90 @@ export function setEcho(amount) {
 
 export function toggleMute() {
   isMuted = !isMuted;
-  if (ctx) master.gain.value = isMuted ? 0 : VOLUME;
+  if (ctx) {
+    master.gain.value = isMuted ? 0 : VOLUME;
+    musicOutput.gain.value = isMuted ? 0 : 1;
+  }
   return isMuted;
 }
 
-// Äänenvoimakkuus, joka hiipuu annetussa ajassa
-function fadeOut(volume, seconds) {
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(volume, ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + seconds);
-  gain.connect(master);
-  return gain;
+// ---- Omat äänitiedostot ----
+
+const SOUND_FOLDER = new URL('../../sounds/', import.meta.url);
+const buffers = new Map(); // tiedostosta ladatut äänet
+const describe = (entry) => (typeof entry === 'string' ? { file: entry } : entry);
+
+async function loadBuffer(file) {
+  const response = await fetch(new URL(file, SOUND_FOLDER));
+  if (!response.ok) throw new Error(`Äänitiedostoa ${file} ei löydy`);
+  return ctx.decodeAudioData(await response.arrayBuffer());
 }
 
-function slide(param, from, to, seconds) {
-  param.setValueAtTime(from, ctx.currentTime);
-  param.exponentialRampToValueAtTime(to, ctx.currentTime + seconds);
+function loadSoundFiles() {
+  for (const [name, entry] of Object.entries(SOUND_FILES)) {
+    const { file, volume = 1 } = describe(entry);
+    loadBuffer(file)
+      .then((buffer) => buffers.set(name, { buffer, volume }))
+      .catch((error) => console.warn(`Ääni ${name}: ${error.message}. Käytän koodilla tehtyä.`));
+  }
 }
 
-function hiss(from, to, seconds, volume) {
-  if (!ctx) return;
+function playBuffer({ buffer, volume }) {
   const source = ctx.createBufferSource();
-  const filter = ctx.createBiquadFilter();
-  source.buffer = noise;
-  filter.type = 'bandpass';
-  filter.Q.value = 0.9;
-  slide(filter.frequency, from, to, seconds);
-  source.connect(filter).connect(fadeOut(volume, seconds));
-  source.start(ctx.currentTime, Math.random() * 0.5, seconds);
+  const gain = ctx.createGain();
+  source.buffer = buffer;
+  gain.gain.value = volume * 1.6;
+  source.connect(gain).connect(master);
+  source.start();
 }
 
-function tone(from, to, seconds, volume, type = 'sine') {
-  if (!ctx) return;
-  const oscillator = ctx.createOscillator();
-  oscillator.type = type;
-  slide(oscillator.frequency, from, to, seconds);
-  oscillator.connect(fadeOut(volume, seconds));
-  oscillator.start();
-  oscillator.stop(ctx.currentTime + seconds);
+// sound.bell() soittaa tiedoston, jos sellainen on, ja muuten koodilla tehdyn äänen
+export const sound = Object.fromEntries(
+  Object.entries(synth).map(([name, play]) => [
+    name,
+    (...details) => {
+      if (!ctx) return;
+      const own = buffers.get(name);
+      if (own) playBuffer(own);
+      else play(...details);
+    },
+  ]),
+);
+
+// ---- Musiikki ----
+
+let music = null; // { name, source, gain }
+let wantedMusic = null;
+
+// name on kentän tunnus. Musiikki vaihtuu pehmeästi, ja sama kappale jatkuu katkeamatta.
+export async function playMusic(name) {
+  wantedMusic = name;
+  if (!ctx || music?.name === name) return;
+  stopMusic();
+  const entry = MUSIC_FILES[name];
+  if (!entry) return;
+  const { file, volume = 0.5 } = describe(entry);
+  try {
+    const buffer = await loadBuffer(file);
+    if (wantedMusic !== name || music) return;
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(volume, ctx.currentTime + 2);
+    source.connect(gain).connect(musicOutput);
+    source.start();
+    music = { name, source, gain };
+  } catch (error) {
+    console.warn(`Musiikki ${name}: ${error.message}`);
+  }
 }
 
-export const sound = {
-  // Pelaaja
-  step: () => hiss(2600, 1300, 0.09, 0.16),
-  jump: () => hiss(900, 1700, 0.1, 0.15),
-  land() {
-    hiss(900, 300, 0.16, 0.5);
-    tone(120, 50, 0.14, 0.4);
-  },
-  hook() {
-    tone(300, 1100, 0.12, 0.16, 'square');
-    hiss(1500, 4000, 0.2, 0.25);
-  },
-  hurt() {
-    hiss(600, 180, 0.25, 0.9);
-    tone(170, 70, 0.22, 0.6);
-  },
-
-  // Lumilinko
-  launch(isGiant) {
-    const pitch = isGiant ? 0.6 : 1;
-    hiss(900 * pitch, 2600 * pitch, 0.13, 0.45);
-    tone(260 * pitch, 95 * pitch, 0.16, 0.4, 'triangle');
-    tone(520 * pitch, 210 * pitch, 0.07, 0.12, 'sawtooth');
-  },
-  latch() {
-    tone(1500, 900, 0.03, 0.09, 'square');
-    hiss(3500, 2500, 0.03, 0.12);
-  },
-
-  // Lumiukot ja osumat
-  enemyThrow(distance, isGiant) {
-    const falloff = 1 + distance * 0.12;
-    if (isGiant) hiss(200, 600, 0.35, 0.8 / falloff);
-    else hiss(500, 1500, 0.16, 0.4 / falloff);
-  },
-  hit() {
-    hiss(1500, 500, 0.12, 0.6);
-    tone(620, 420, 0.09, 0.25, 'triangle');
-  },
-  smash(combo = 1) {
-    const pitch = 440 * 2 ** ((combo - 1) / 6);
-    hiss(1200, 200, 0.35, 0.9);
-    tone(pitch, pitch * 2, 0.16, 0.3, 'triangle');
-  },
-  boom() {
-    hiss(500, 90, 0.5, 1);
-    tone(110, 40, 0.4, 0.7);
-  },
-
-  // Kierros
-  pick() {
-    tone(520, 780, 0.12, 0.3, 'triangle');
-    setTimeout(() => tone(780, 1170, 0.18, 0.3, 'triangle'), 90);
-  },
-  wave() {
-    [392, 523, 659].forEach((note, i) => {
-      setTimeout(() => tone(note, note, 0.25, 0.3, 'triangle'), i * 130);
-    });
-  },
-  doors() {
-    hiss(180, 90, 1.4, 0.7);
-    tone(70, 48, 1.3, 0.4, 'sawtooth');
-  },
-  // Kirkonkello: useita säveliä, joista matalimmat soivat pisimpään
-  bell() {
-    const strike = 146;
-    hiss(2400, 900, 0.08, 0.5);
-    for (const [ratio, volume, seconds] of [
-      [0.5, 0.5, 7],
-      [1, 0.55, 5.5],
-      [1.19, 0.3, 4.2],
-      [1.5, 0.22, 3.2],
-      [2, 0.32, 2.8],
-      [2.52, 0.16, 1.7],
-      [3.01, 0.12, 1.1],
-      [4.1, 0.08, 0.7],
-    ]) {
-      const pitch = strike * ratio;
-      tone(pitch, pitch * 0.997, seconds, volume * 0.6);
-    }
-  },
-  tick: () => tone(660, 640, 0.1, 0.3, 'triangle'),
-  waveDone: () => tone(990, 980, 0.3, 0.35, 'triangle'),
-  end: () => tone(440, 220, 0.6, 0.35, 'triangle'),
-};
+function stopMusic() {
+  if (!music) return;
+  const { source, gain } = music;
+  gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4);
+  source.stop(ctx.currentTime + 2);
+  music = null;
+}

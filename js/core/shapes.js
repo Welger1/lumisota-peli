@@ -1,6 +1,13 @@
 // Pienet apurit laatikkomallien rakentamiseen Three.js:llä.
 import * as THREE from 'three';
 
+const FORWARD = new THREE.Vector3(0, 0, 1);
+const heading = new THREE.Vector3();
+const turn = new THREE.Quaternion();
+const matrix = new THREE.Matrix4();
+const place = new THREE.Vector3();
+const scale = new THREE.Vector3();
+
 export const cube = new THREE.BoxGeometry(1, 1, 1);
 
 // Valaistu materiaali. glow (0..1) saa pinnan hehkumaan omaa väriään.
@@ -37,6 +44,13 @@ export class InstancePool {
     this.matrices[start + 12] = x;
     this.matrices[start + 13] = y;
     this.matrices[start + 14] = z;
+  }
+
+  // Kappale, jonka kärki osoittaa suuntaan (dx, dy, dz)
+  placeAlong(i, x, y, z, dx, dy, dz, size) {
+    turn.setFromUnitVectors(FORWARD, heading.set(dx, dy, dz).normalize());
+    matrix.compose(place.set(x, y, z), turn, scale.setScalar(size));
+    matrix.toArray(this.matrices, i * 16);
   }
 
   hide(i) {

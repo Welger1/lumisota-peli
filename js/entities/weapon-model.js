@@ -4,9 +4,11 @@ import * as THREE from 'three';
 import { CFG } from '../config.js';
 import { clamp } from '../core/math.js';
 import { addBox, paint } from '../core/shapes.js';
-import { drawAmount, loadedAmount, weapon } from './weapon.js';
+import { createBow, shapeBow } from './bow-model.js';
+import { drawAmount, loadedAmount, swapAmount, weapon } from './weapon.js';
 
 const PLACE = CFG.weapon;
+const BOW = { x: 0.2, y: -0.17, z: -0.6, turn: 0.07, roll: -0.42 };
 const RAIL = 0.44;
 const TRAVEL = 0.38; // kelkan matka kiskolla
 const VIEW_SCALE = 0.4; // pienennys kameran ympäri: sama koko ruudulla, mutta ei uppoa seiniin
@@ -19,11 +21,15 @@ const along = new THREE.Vector3();
 const view = new THREE.Group();
 const launcher = new THREE.Group();
 const hookArm = new THREE.Group();
+const bowHolder = new THREE.Group();
+const stringHand = new THREE.Group();
 const sled = new THREE.Group();
 const latch = new THREE.Group();
 const winch = new THREE.Group();
 const sides = []; // vasen ja oikea puoli: kaaren osat, kärki ja kuminauha
 let ball;
+let bow;
+let time = 0;
 
 let hookArmRaise = 0;
 let swayX = 0;
@@ -49,7 +55,8 @@ export function initWeaponModel(camera) {
   buildHookArm(materials);
 
   launcher.add(sled, latch, winch);
-  view.add(launcher, hookArm);
+  buildBow(materials);
+  view.add(launcher, bowHolder, hookArm);
   view.scale.setScalar(VIEW_SCALE);
   camera.add(view);
 }
@@ -99,6 +106,18 @@ function buildRightHand({ darkWood, mitten, coat }) {
   addBox(launcher, mitten, 0.004, -0.085, 0.004, 0.062, 0.062, 0.066);
   const sleeve = addBox(launcher, coat, 0.045, -0.15, 0.13, 0.075, 0.075, 0.24);
   sleeve.rotation.set(0.45, 0.3, 0);
+}
+
+// Jousi, sitä pitelevä käsi ja jännettä vetävä käsi
+function buildBow({ mitten, coat }) {
+  bow = createBow();
+  addBox(bowHolder, mitten, 0.004, -0.004, 0.02, 0.06, 0.075, 0.055);
+  const sleeve = addBox(bowHolder, coat, 0.06, -0.12, 0.13, 0.07, 0.07, 0.26);
+  sleeve.rotation.set(0.75, 0.35, 0);
+  addBox(stringHand, mitten, 0, 0, 0.03, 0.06, 0.06, 0.06);
+  const pullArm = addBox(stringHand, coat, 0.07, -0.05, 0.17, 0.07, 0.07, 0.26);
+  pullArm.rotation.set(0.25, 0.45, 0);
+  bowHolder.add(bow.root, stringHand);
 }
 
 function buildHookArm({ coat, mitten, iron, rubber }) {
@@ -160,13 +179,24 @@ function shapeBall() {
 }
 
 export function poseWeapon(dt, { yaw, pitch, bob, isHooking, isCalm }) {
-  shape(drawAmount());
+  time += dt;
+  const isBow = weapon.kind === 'bow';
+  launcher.visible = !isBow;
+  bowHolder.visible = isBow;
+  if (isBow) shapeBow(bow, drawAmount(), loadedAmount(), time);
+  else shape(drawAmount());
   updateSway(dt, yaw, pitch, isCalm);
   hookArmRaise += ((isHooking ? 1 : 0) - hookArmRaise) * Math.min(1, dt * 16);
 
   const kick = isCalm ? weapon.kick * 0.3 : weapon.kick;
-  launcher.position.set(PLACE.x + swayX, PLACE.y + swayY + bob * 0.006, PLACE.z + kick * 0.03);
+  const lowered = swapAmount() * 0.42; // vaihdossa ase käy ruudun alapuolella
+  const y = swayY + bob * 0.006 - lowered;
+  launcher.position.set(PLACE.x + swayX, PLACE.y + y, PLACE.z + kick * 0.03);
   launcher.rotation.set(PLACE.tilt + kick * 0.05, PLACE.turn + swayX * 0.8, PLACE.roll);
+
+  bowHolder.position.set(BOW.x + swayX, BOW.y + y, BOW.z + kick * 0.02);
+  bowHolder.rotation.set(kick * 0.06, BOW.turn + swayX * 0.8, BOW.roll);
+  stringHand.position.z = 0.03 + 0.2 * Math.max(0, drawAmount());
 
   // Vasen käsi nousee esiin vain koukkua käytettäessä
   hookArm.visible = hookArmRaise > 0.02;

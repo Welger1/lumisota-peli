@@ -3,18 +3,25 @@ import { CFG } from '../config.js';
 import { sound } from '../core/audio.js';
 import { input } from '../core/input.js';
 import { aimRay, eyeHeight, look, updateLook } from '../entities/aim.js';
-import { damageEnemy, enemies } from '../entities/enemies.js';
+import { boss, crushBoss } from '../entities/boss/boss.js';
+import { damageEnemy, enemies, smash } from '../entities/enemies.js';
+import { nudgeItem, splashItems } from '../entities/hanging.js';
 import { player } from '../entities/player.js';
+import { weapon } from '../entities/weapon.js';
 import { throwBall } from '../entities/snowballs.js';
+import { level } from '../levels/active.js';
 import { hud } from '../ui/hud.js';
+import { splashBoss } from './boss-fight.js';
 import { finish } from './round.js';
 import { game } from './state.js';
 
 // Linko laukeaa: pallo lähtee kiskon kärjestä kohti tähtäintä
 export function launchBall(isGiant) {
-  const settings = isGiant ? CFG.giant : CFG.ball;
+  const isArrow = weapon.kind === 'bow';
+  const settings = isArrow ? CFG.bow : isGiant ? CFG.giant : CFG.ball;
   if (!isGiant) game.thrown += 1;
-  sound.launch(isGiant);
+  if (isArrow) sound.bow();
+  else sound.launch(isGiant);
   updateLook();
 
   const eyeY = eyeHeight();
@@ -34,6 +41,7 @@ export function launchBall(isGiant) {
   const speed = settings.speed / Math.hypot(dx, dy, dz);
   throwBall({
     isMine: true,
+    look: isArrow ? 'arrow' : 'snow',
     ...start,
     vx: dx * speed,
     vy: dy * speed + settings.lift,
@@ -45,7 +53,7 @@ export function launchBall(isGiant) {
 }
 
 // Lisää pisteet kombokertoimella ja palauttaa lopullisen määrän
-function addPoints(points) {
+export function addPoints(points) {
   const total = points * game.combo;
   game.score += total;
   hud.score(game.score);
@@ -68,11 +76,40 @@ function hurtEnemy(enemy, amount, isHeadshot) {
   game.combo = Math.min(CFG.combo.max, game.combo + 1);
 }
 
-export function onEnemyHit({ owner, isHead }) {
+export function onEnemyHit(target, ball) {
+  const { owner, isHead } = target;
   if (game.status !== 'play' || !owner.alive) return;
   game.hits += 1;
   hud.hitMarker();
-  hurtEnemy(owner, isHead ? owner.type.headDamage : 1, isHead);
+  if (owner.takeHit) {
+    owner.takeHit(target, ball); // pomo tai katosta roikkuva esine
+    return;
+  }
+  const power = ball.look === 'arrow' ? CFG.bow.damage : 1;
+  hurtEnemy(owner, Math.max(power, isHead ? owner.type.headDamage : 1), isHead);
+}
+
+export const onPropHit = nudgeItem;
+
+// Kattokruunu tai jääpuikko putosi: alle jääneet hajoavat heti
+export function onCrash({ x, z, y, reach, kind }) {
+  game.shake = 1;
+  let total = 0;
+  for (const enemy of enemies) {
+    if (!enemy.alive || enemy.y > y) continue;
+    if (Math.hypot(enemy.x - x, enemy.z - z) > reach + enemy.scale * 0.4) continue;
+    smash(enemy);
+    game.smashed += 1;
+    game.comboTime = CFG.combo.window;
+    total += addPoints(Math.round(enemy.type.points * CFG.hanging.pointsBonus));
+    game.combo = Math.min(CFG.combo.max, game.combo + 1);
+  }
+  if (total) hud.pop(`${kind === 'icicle' ? 'Jääpuikko' : 'Kattokruunu'} +${total}`);
+  if (level.boss && Math.hypot(boss.x - x, boss.z - z) < reach + 1.4) crushBoss();
+  const dx = player.x - x;
+  const dz = player.z - z;
+  const rodeDown = player.vy < -8; // kruunun päällä seisonut tulee alas sen mukana ehjänä
+  if (Math.hypot(dx, dz) < reach && player.y < 2.5 && !rodeDown) onPlayerHit(dx, dz);
 }
 
 // Jättipallo räjähtää kohdassa (x, y, z)
@@ -84,6 +121,8 @@ export function onSplash(ball, x, y, z) {
     if (distance < ball.splash) onPlayerHit(ball.vx, ball.vz);
     return;
   }
+  splashItems(x, y, z, ball.splash);
+  splashBoss(x, y, z, ball.splash);
   for (const enemy of enemies) {
     if (!enemy.alive) continue;
     const middle = enemy.y + 0.8 * enemy.scale;

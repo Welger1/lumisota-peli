@@ -9,6 +9,7 @@ export const input = {
   fire: false, // hiiren vasen on pohjassa
   tap: false, // hiirtä napautettiin, vaikka se ehti jo nousta
   giant: false,
+  weapon: null, // pyydetty ase: launcher, bow tai swap
   hook: false,
   yaw: 0,
   pitch: 0,
@@ -29,6 +30,8 @@ const BACK = ['KeyS', 'ArrowDown'];
 const RUN = ['ShiftLeft', 'ShiftRight'];
 const HOOK = ['KeyE'];
 const JUMP = ['Space'];
+const SKIP = ['Space', 'Enter'];
+const WEAPON_KEYS = { Digit1: 'launcher', Digit2: 'bow' };
 const HELD_KEYS = new Set([...LEFT, ...RIGHT, ...FORWARD, ...BACK, ...RUN, ...HOOK, ...JUMP]);
 
 const keysDown = new Set();
@@ -56,6 +59,7 @@ export function releaseAll() {
   input.fire = false;
   input.tap = false;
   input.giant = false;
+  input.weapon = null;
   input.jump = 0;
   refresh();
 }
@@ -65,7 +69,8 @@ export function updateInput(dt) {
   if (input.jump > 0) input.jump -= dt;
 }
 
-// handlers: isActive, onPause, onStart, onMute, onUnlockedMode
+// handlers: isActive, onPause, onStart, onMute, onUnlockedMode ja onSkip.
+// onSkip palauttaa true, jos painallus ohitti välivideon.
 export function initInput(gameCanvas, gameHandlers) {
   canvas = gameCanvas;
   handlers = gameHandlers;
@@ -74,6 +79,9 @@ export function initInput(gameCanvas, gameHandlers) {
   addEventListener('mousemove', onMouseMove);
   addEventListener('mousedown', onMouseDown);
   addEventListener('mouseup', onMouseUp);
+  addEventListener('wheel', () => handlers.isActive() && (input.weapon = 'swap'), {
+    passive: true,
+  });
   addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('blur', onLeave);
   document.addEventListener('visibilitychange', () => document.hidden && onLeave());
@@ -87,12 +95,16 @@ function onLeave() {
 
 function onKeyDown(e) {
   if (e.code === 'KeyM' && !e.repeat) handlers.onMute();
+  if (SKIP.includes(e.code) && !e.repeat && handlers.onSkip()) return;
   if (e.code === 'Escape' && isUnlockedMode) return handlers.onPause();
   const isOnControl = e.target.closest?.('button, input, select');
   if (e.code === 'Enter' && !isOnControl) return handlers.onStart();
-  if (!handlers.isActive()) return;
+  if (handlers.isActive()) onGameKey(e);
+}
 
+function onGameKey(e) {
   if (e.code === 'KeyQ' && !e.repeat) input.giant = true;
+  if (WEAPON_KEYS[e.code]) input.weapon = WEAPON_KEYS[e.code];
   if (!HELD_KEYS.has(e.code)) return;
   e.preventDefault();
   if (JUMP.includes(e.code) && !e.repeat) input.jump = JUMP_MEMORY;
@@ -118,6 +130,7 @@ function onMouseMove(e) {
 }
 
 function onMouseDown(e) {
+  if (handlers.onSkip()) return;
   if (!handlers.isActive()) return;
   if (e.button === 0) {
     input.fire = true;

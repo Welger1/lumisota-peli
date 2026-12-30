@@ -34,3 +34,14 @@ export const candlelit = {
   glowStrength: 0.8,
   air: { count: 700, fall: 0.12, drift: 0.25, size: 0.022, color: [1.0, 0.82, 0.55, 0.5] }, // pöly
 };
+
+// Jäätynyt krypta: kylmä kuunvalo holvin aukosta ja lunta, joka leijuu hitaasti alas
+export const frozenCrypt = {
+  sky: { horizon: [0.02, 0.04, 0.08], middle: [0.02, 0.04, 0.09], top: [0.03, 0.06, 0.12] },
+  fog: { color: 0x0c1a2e, near: 24, far: 120 },
+  ground: 0x232c3d,
+  ambient: { sky: 0x86b4e6, ground: 0x2a3050, strength: 1.25 },
+  sun: { color: 0xb4e0ff, strength: 1.7, x: 12, y: 60, z: 20 },
+  glowStrength: 0.7,
+  air: { count: 1100, fall: 0.7, drift: 0.35, size: 0.035, color: [0.8, 0.94, 1.0, 0.7] },
+};

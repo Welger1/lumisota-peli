@@ -44,11 +44,17 @@ export function initDoors(scene) {
   scene.add(root);
 }
 
+// Luukut hoitaa hatch.js
+const doorOf = () => (level.exit?.kind === 'hatch' ? null : level.exit);
+
 // Asettaa ovet uuden kentän paikalleen
 export function placeDoors() {
-  const { exit } = level;
+  const exit = doorOf();
   root.visible = Boolean(exit);
-  if (exit) root.position.set(exit.x, exit.y, exit.z);
+  if (exit) {
+    root.position.set(exit.x, exit.y, exit.z);
+    root.rotation.y = exit.yaw ?? 0;
+  }
   closeDoors();
 }
 
@@ -59,20 +65,21 @@ export function closeDoors() {
 }
 
 export function openDoors() {
-  if (!level.exit || isOpen) return;
+  if (!doorOf() || isOpen) return;
   isOpen = true;
   sound.doors();
 }
 
 // Palauttaa ilmoituksen, jos tämän aallon voittaminen avasi ovet
 export function openDoorsAfter(wave) {
-  if (!level.exit || isOpen || wave < level.exit.afterWave) return null;
+  const exit = doorOf();
+  if (!exit?.afterWave || isOpen || wave < exit.afterWave) return null;
   openDoors();
-  return level.exit.news;
+  return exit.news;
 }
 
 function pose() {
-  const { exit } = level;
+  const exit = doorOf();
   beam.visible = isOpen;
   if (!exit) return;
   beam.position.set(0, 20, 0.6);

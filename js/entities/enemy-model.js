@@ -19,6 +19,10 @@ const carrot = new THREE.MeshLambertMaterial({ color: 0xff7a1f, emissive: 0x802d
 const gold = paint(0xe8b64c, 0.35);
 const wax = paint(0xf4ead2, 0.3);
 const flame = new THREE.MeshBasicMaterial({ color: 0xffc860, fog: false });
+const frostIce = paint(0x86cdf2, 0.35);
+const coldEye = new THREE.MeshBasicMaterial({ color: 0x7ff4ff, fog: false });
+const deadFlesh = paint(0x5d7a72, 0.15);
+const ribBone = paint(0xdcd4bd, 0.2);
 const robeCloth = {
   normal: paint(0x6b4a33, 0.16),
   fast: paint(0x7d2f34, 0.2),
@@ -72,7 +76,9 @@ export function createEnemyModel(kind, number) {
   const robe = new THREE.Group();
   HATS[kind](hat, wool);
   addRobe(robe, robeCloth[kind]);
-  body.add(hat, robe);
+  const frost = new THREE.Group();
+  addFrost(frost);
+  body.add(hat, robe, frost);
 
   const throwArm = new THREE.Group();
   throwArm.position.set(0.46, 1, 0);
@@ -93,7 +99,26 @@ export function createEnemyModel(kind, number) {
   body.add(throwArm, leftArm);
   const groundShadow = new THREE.Mesh(shadowShape, shadow);
   root.add(body, groundShadow);
-  return { root, body, throwArm, groundShadow, hat, robe, handBall, handCandle };
+  return { root, body, throwArm, groundShadow, hat, robe, frost, handBall, handCandle };
+}
+
+// Kellarin zombi: hehkuvat silmät, jääpiikit ja revennyt kylki
+function addFrost(frost) {
+  for (const side of [-1, 1]) {
+    addBox(frost, coldEye, side * 0.16, 1.58, -0.37, 0.14, 0.12, 0.04);
+    addBox(frost, frostIce, side * 0.45, 1.25, 0.05, 0.16, 0.5, 0.16).rotation.z = -side * 0.5;
+  }
+  for (const [x, z, height] of [
+    [-0.2, 0.05, 0.4],
+    [0.02, 0, 0.62],
+    [0.22, 0.08, 0.34],
+    [0, 0.26, 0.45],
+  ]) {
+    addBox(frost, frostIce, x, 1.74 + height / 2, z, 0.14, height, 0.14);
+  }
+  addBox(frost, deadFlesh, 0.2, 1.36, -0.32, 0.28, 0.26, 0.06);
+  addBox(frost, deadFlesh, -0.24, 0.85, -0.42, 0.34, 0.42, 0.06);
+  for (const y of [0.72, 0.86, 1]) addBox(frost, ribBone, -0.24, y, -0.46, 0.3, 0.06, 0.04);
 }
 
 // Kaapu, kultainen vyö ja huppu, joka jättää kasvot näkyviin
@@ -111,12 +136,13 @@ function addRobe(robe, cloth) {
   }
 }
 
-// style on 'monk' kirkossa ja muuten 'villager'. Joka toinen kaapu-ukko heittää kynttilöitä.
+// style on 'monk' kirkossa, 'frost' kellarissa ja muuten 'villager'. Joka toinen kaapu-ukko heittää kynttilöitä.
 export function dressEnemy(enemy, style) {
-  const { hat, robe, handBall, handCandle } = enemy.model;
+  const { hat, robe, frost, handBall, handCandle } = enemy.model;
   const isMonk = style === 'monk';
   enemy.throwsCandles = isMonk && enemy.kind === 'normal' && enemy.number % 2 === 0;
-  hat.visible = !isMonk;
+  hat.visible = !isMonk && style !== 'frost';
+  frost.visible = style === 'frost';
   robe.visible = isMonk;
   handBall.visible = !enemy.throwsCandles;
   handCandle.visible = enemy.throwsCandles;

@@ -6,11 +6,11 @@ import { updateEnemyAi } from './enemy-ai.js';
 import { createEnemyModel, dressEnemy, poseEnemy } from './enemy-model.js';
 import { burst } from './particles.js';
 import { player } from './player.js';
+import { addTargets } from './targets.js';
 
 const NAV_INTERVAL = 0.3;
 
 export const enemies = []; // kaikki paikat, myös vapaat (alive = false)
-export const targets = []; // osumalaatikot lumipalloille
 
 const queue = []; // aallon lumiukot, jotka eivät ole vielä kentällä
 const situation = { isPlayerOnRoof: false, throwPace: 1 };
@@ -23,7 +23,7 @@ export function initEnemies(scene) {
     for (let i = 0; i < type.pool; i++) {
       const enemy = createEnemy(kind, type, i);
       enemies.push(enemy);
-      targets.push(enemy.headBox, enemy.bodyBox);
+      addTargets([enemy.headBox, enemy.bodyBox]);
       scene.add(enemy.model.root);
     }
   }
@@ -99,6 +99,12 @@ export function startWave(number) {
       queue.splice(place, 0, kind);
     }
   }
+}
+
+// Pomo kutsuu apureita. Samat paikat ja sama jono kuin aalloissa.
+export function summonEnemies(kinds) {
+  maxAlive = kinds.length + 2;
+  queue.push(...kinds);
 }
 
 function spawnNext() {
@@ -193,7 +199,7 @@ export function damageEnemy(enemy, amount) {
   return true;
 }
 
-function smash(enemy) {
+export function smash(enemy) {
   enemy.alive = false;
   enemy.model.root.visible = false;
   const count = enemy.kind === 'big' ? 80 : 40;

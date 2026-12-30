@@ -3,17 +3,24 @@ import { toggleMute } from './core/audio.js';
 import { hasFailed, reportError, trace, watchErrors } from './core/errors.js';
 import { input, initInput } from './core/input.js';
 import { clamp } from './core/math.js';
+import { boss } from './entities/boss/boss.js';
+import { initShockwave } from './entities/boss/shockwave.js';
+import { initChest } from './entities/chest.js';
 import { initDoors, openDoors } from './entities/doors.js';
 import { enemies, initEnemies } from './entities/enemies.js';
+import { hangingItems } from './entities/hanging.js';
+import { initHatch, takeKey } from './entities/hatch.js';
 import { initParticles } from './entities/particles.js';
 import { initPickups, pickups } from './entities/pickups.js';
 import { player } from './entities/player.js';
 import { initSnowballs } from './entities/snowballs.js';
+import { selectWeapon, unlockBow } from './entities/weapon.js';
 import { initWarnings } from './entities/warnings.js';
 import { initWeaponModel } from './entities/weapon-model.js';
+import { skipCutscene } from './game/cutscene.js';
 import { finish, pause } from './game/round.js';
 import { game, isActive } from './game/state.js';
-import { initTravel, openLevel, play } from './game/travel.js';
+import { initTravel, openLevel, play, travelTo } from './game/travel.js';
 import { updateGame } from './game/update.js';
 import { findLevel, levels } from './levels/index.js';
 import { initRope } from './render/rope.js';
@@ -59,6 +66,12 @@ function startGame() {
     updateGame,
     start: play,
     openDoors,
+    takeKey,
+    travelTo,
+    boss,
+    hangingItems,
+    selectWeapon,
+    unlockBow,
     pause,
     finish,
   });
@@ -79,6 +92,9 @@ function initEntities() {
   initWeaponModel(camera);
   initRope(scene);
   initDoors(scene);
+  initHatch(scene);
+  initChest(scene);
+  initShockwave(scene);
 }
 
 function initControls() {
@@ -86,6 +102,7 @@ function initControls() {
   initInput(canvas, {
     isActive,
     onPause: pause,
+    onSkip: skipCutscene,
     onStart: play,
     onMute: () => showNote(toggleMute() ? 'Äänet pois' : ''),
     onUnlockedMode() {

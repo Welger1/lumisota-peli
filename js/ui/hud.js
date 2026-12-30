@@ -1,5 +1,6 @@
 // Pelin aikainen näyttö: aika, pisteet, elämät ja ilmoitukset.
 import { CFG } from '../config.js';
+import { ownsBow } from '../entities/weapon.js';
 import { byId, createElement, flash, setClass, setText } from './dom.js';
 
 const LOW_TIME = 10;
@@ -18,6 +19,9 @@ export const hud = {
     hud.wave(1, 0);
     hud.combo(game.combo, 0);
     hud.giants(game.giants);
+    hud.ownsBow(ownsBow());
+    hud.cinema(false);
+    hud.titleCard('', '');
   },
 
   hearts(count) {
@@ -26,7 +30,12 @@ export const hud = {
     [...byId('hearts').children].forEach((box, i) => box.classList.toggle('off', i >= count));
   },
 
+  // Pomotaistelussa kelloa ei ole: null tyhjentää sen
   time(seconds) {
+    if (seconds === null) {
+      setText('time', '');
+      return;
+    }
     const whole = Math.ceil(seconds);
     setText('time', whole);
     setClass('time', 'low', whole <= LOW_TIME);
@@ -36,6 +45,10 @@ export const hud = {
   countdown: (text) => setText('count', text),
 
   wave(number, left) {
+    if (number === null) {
+      setText('wave', '');
+      return;
+    }
     setText('wave', left > 0 ? `Aalto ${number}, jäljellä ${left}` : `Aalto ${number}`);
   },
 
@@ -51,6 +64,41 @@ export const hud = {
   giants(count) {
     setText('giants', `Q Jättipallo ${count}`);
     setClass('giants', 'wait', count === 0);
+  },
+
+  // Aseet näkyvät vasta, kun niitä on kaksi
+  ownsBow(isOwned) {
+    byId('weapons').hidden = !isOwned;
+  },
+
+  weapon(kind) {
+    setClass('slot-launcher', 'on', kind === 'launcher');
+    setClass('slot-bow', 'on', kind === 'bow');
+  },
+
+  key(isHeld) {
+    byId('key').hidden = !isHeld;
+  },
+
+  // Pomon elämäpalkki. boss: { name, share, isRaging } tai null, kun palkkia ei ole.
+  boss(boss) {
+    byId('boss').hidden = !boss;
+    if (!boss) return;
+    setText('bossname', boss.name);
+    setClass('boss', 'raging', boss.isRaging);
+    byId('bossbar').style.transform = `scaleX(${boss.share.toFixed(3)})`;
+    byId('bosslag').style.transform = `scaleX(${boss.share.toFixed(3)})`;
+  },
+
+  // Esittelyklipin mustat palkit ja nimikyltti
+  cinema(isOn) {
+    byId('cinema').classList.toggle('on', isOn);
+    byId('hud').classList.toggle('hushed', isOn);
+  },
+
+  titleCard(title, subtitle) {
+    byId('card').replaceChildren(title, createElement('small', subtitle));
+    byId('card').classList.toggle('on', title !== '');
   },
 
   aim(canHook, isHookReady) {

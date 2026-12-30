@@ -108,6 +108,50 @@ export const CFG = {
     lobRange: 42, // kaariheitto, kun pelaaja on katolla
   },
 
+  // Jääpuikkojousi löytyy kellarista. Nuoli lävistää kaikki rivissä olevat ukot.
+  bow: {
+    cycle: 0.95,
+    release: 0.06,
+    settle: 0.1,
+    speed: 88,
+    lift: 0.2,
+    gravity: 2.5,
+    radius: 0.2,
+    damage: 5,
+  },
+
+  // Kalma, kellarin routakuningas
+  boss: {
+    health: 240,
+    speed: 2.6,
+    rageSpeed: 3.8,
+    rest: [1.6, 2.5], // tauko hyökkäysten välissä
+    rageRest: [1.1, 1.8],
+    stuckTime: 2.7, // näin kauan sydän on paljaana iskun jälkeen
+    headFactor: 1.6,
+    heartFactor: 4,
+    phases: [0.66, 0.33], // osuus elämästä, jolloin Kalma kutsuu apureita ja raivostuu
+    minions: [
+      ['fast', 'normal', 'fast'],
+      ['normal', 'fast', 'fast', 'normal'],
+    ],
+    chunkSplash: 1.8,
+    icicleSplash: 1.3,
+    rainCount: 9,
+    shockwave: { speed: 13, range: 27, height: 0.55 },
+    deathTime: 3.4,
+    points: 3000,
+  },
+
+  // Katosta pudotettavat esineet
+  hanging: {
+    strength: 3, // osumia ketjuun ennen putoamista
+    returnWaves: 2, // näin monen voitetun aallon päästä uusi laskeutuu tilalle
+    returnSeconds: 40, // pomon kentässä aika sekunteina
+    pointsBonus: 1.5,
+    bossDamage: 40,
+  },
+
   combo: { window: 4, max: 5 },
   pickups: { every: 11, atOnce: 3, radius: 1.5, fullHeartPoints: 100 },
   points: { hit: 10 },

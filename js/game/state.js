@@ -3,7 +3,7 @@ import { CFG } from '../config.js';
 
 export const game = {
   // menu = alkuvalikko, count = lähtölaskenta, play = peli käynnissä, pause = tauko, over = loppu,
-  // travel = siirtymä kentästä toiseen
+  // travel = siirtymä kentästä toiseen, cutscene = pomon esittely
   status: 'menu',
   resumeTo: 'play', // tila, johon tauolta palataan
   timeLeft: 0,

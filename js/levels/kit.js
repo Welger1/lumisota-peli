@@ -31,7 +31,8 @@ export const COLORS = {
 const GROUND = 80;
 
 export class LevelKit {
-  constructor() {
+  // hasGround = false, kun tehdään irtonainen esine eikä kokonaista kenttää
+  constructor({ hasGround = true } = {}) {
     this.blocks = []; // valaistut laatikot
     this.lamps = []; // hehkuvat laatikot: ikkunat ja lamput
     this.glows = []; // valoläikät maassa
@@ -40,7 +41,7 @@ export class LevelKit {
     this.shafts = []; // ikkunoista lankeavat valokiilat
     this.lights = []; // oikeat pistevalot. Pidä määrä pienenä, koska ne ovat raskaita.
     this.texture = 'plain'; // seuraavien laatikoiden pinta, katso render/textures.js
-    this.solids = [makeSolid(-GROUND, -4, -GROUND, GROUND, 0, GROUND)]; // törmäykset, ensin maa
+    this.solids = hasGround ? [makeSolid(-GROUND, -4, -GROUND, GROUND, 0, GROUND)] : []; // törmäykset
   }
 
   // Kiinteä laatikko. (x, z) on keskipiste ja y pohjan korkeus.
@@ -76,17 +77,17 @@ export class LevelKit {
   }
 
   // Kynttilä: vahaosa ja liekki. y on kynttilän alareuna.
-  candle(x, y, z, height = 0.4, size = 1) {
+  candle(x, y, z, height = 0.4, size = 1, color = 0xffb060) {
     const texture = this.texture;
     this.texture = 'plain';
     this.decor(x, y, z, 0.12 * size, height, 0.12 * size, 0xf4ead2);
     this.texture = texture;
-    this.candles.push({ x, y: y + height, z, size });
+    this.candles.push({ x, y: y + height, z, size, color });
   }
 
   // Valokiila ikkunasta (from) lattiaan (to)
-  shaft(from, to, width, color, strength) {
-    this.shafts.push({ from, to, width, color, strength });
+  shaft(from, to, width, color, strength, isAlongX = false) {
+    this.shafts.push({ from, to, width, color, strength, isAlongX });
   }
 
   light(x, y, z, color, strength, range) {

@@ -1,5 +1,5 @@
 // Kentän vaihtaminen: valikosta, ovista ja uuden yrityksen alussa.
-import { sound } from '../core/audio.js';
+import { playMusic, sound } from '../core/audio.js';
 import { isMouseReady } from '../core/input.js';
 import { store } from '../core/store.js';
 import { showMenuCast } from '../entities/enemies.js';
@@ -10,6 +10,7 @@ import { byId } from '../ui/dom.js';
 import { hud } from '../ui/hud.js';
 import { setLevelChoices, showMenu } from '../ui/menu.js';
 import { loadLevel } from './load-level.js';
+import { startBossIntro } from './cutscene.js';
 import { pause, start } from './round.js';
 import { game } from './state.js';
 
@@ -32,6 +33,7 @@ function enter(next) {
   loadLevel(next, stage);
   stage.warmUp();
   setLevelChoices(levels.filter(isFound), level.id);
+  playMusic(level.id);
 }
 
 // Näyttää kentän alkuvalikossa
@@ -64,10 +66,16 @@ function arrive(next) {
   game.wave = game.wavesWon;
   game.restTime = ARRIVAL_REST;
   game.timeLeft = Math.max(game.timeLeft, LEAST_TIME);
-  hud.wave(game.wave + 1, 0);
-  hud.banner(next.name, next.arrival ?? next.intro);
+  if (!next.boss) {
+    hud.wave(game.wave + 1, 0);
+    hud.banner(next.name, next.arrival ?? next.intro);
+  }
   if (next.hasBell) sound.bell();
   byId('fade').classList.remove('on');
+  if (next.boss) {
+    startBossIntro();
+    return;
+  }
   // Pelaaja saattoi painaa Esc-näppäintä tai vaihtaa ikkunaa siirtymän aikana
   if (!isMouseReady() || document.hidden) pause();
 }

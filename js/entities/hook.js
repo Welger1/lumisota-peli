@@ -21,7 +21,7 @@ export function updateHook(dt) {
 
   if (!hook.on) return false;
   if (!input.hook) {
-    release();
+    releaseHook();
     return false;
   }
   return pull(dt);
@@ -56,7 +56,7 @@ function attach() {
   sound.hook();
 }
 
-function release() {
+export function releaseHook() {
   player.hook.on = false;
   player.hook.cooldown = HOOK.cooldown;
 }
@@ -78,19 +78,19 @@ function pull(dt) {
 
   if (hook.isLedge && dy < 0.45 && side < 1.3) {
     climbOver(hook);
-    release();
+    releaseHook();
     return false;
   }
   if (!hook.isLedge && distance < 1.1) {
     player.vx *= 0.4;
     player.vy = Math.max(player.vy, 6);
     player.vz *= 0.4;
-    release();
+    releaseHook();
     return false;
   }
   if (hook.stuckTime > STUCK_LIMIT) {
     player.vy = Math.max(player.vy, 5);
-    release();
+    releaseHook();
     return false;
   }
 

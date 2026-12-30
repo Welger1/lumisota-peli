@@ -13,6 +13,7 @@ const DIR_Z = [0, 0, 1, -1, 1, -1, 1, -1];
 let half = 0; // kentän puolikas metreinä
 let size = 0; // ruutuja sivulla
 let height, distance, reachable, queue;
+let startIndex = 0;
 
 const toCell = (v) => Math.max(0, Math.min(size - 1, Math.floor(v + half)));
 const toIndex = (x, z) => toCell(z) * size + toCell(x);
@@ -35,8 +36,27 @@ export function buildNav(halfSize, startX, startZ) {
   for (let i = 0; i < height.length; i++) {
     height[i] = floorHeight(center(colOf(i)), center(rowOf(i)), fromLowest);
   }
-  flood(toIndex(startX, startZ));
+  startIndex = toIndex(startX, startZ);
+  findReachable();
+}
+
+function findReachable() {
+  flood(startIndex);
   for (let i = 0; i < height.length; i++) reachable[i] = distance[i] >= 0 ? 1 : 0;
+}
+
+// Laskee kartan uudelleen pisteen ympäriltä, kun este ilmestyi tai katosi
+export function refreshNav(x, z, radius) {
+  const nearby = solids
+    .filter((b) => b.x1 > x - radius && b.x0 < x + radius && b.z1 > z - radius && b.z0 < z + radius)
+    .sort((a, b) => a.y0 - b.y0);
+  const reach = radius - 1;
+  for (let row = toCell(z - reach); row <= toCell(z + reach); row++) {
+    for (let col = toCell(x - reach); col <= toCell(x + reach); col++) {
+      height[row * size + col] = floorHeight(center(col), center(row), nearby);
+    }
+  }
+  findReachable();
 }
 
 // Korkein pinta ruudun kohdalla. Pään yläpuolella olevat katokset eivät ole lattiaa.

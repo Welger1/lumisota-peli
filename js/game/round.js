@@ -4,8 +4,12 @@ import { initAudio, sound } from '../core/audio.js';
 import { lockMouse, releaseAll, unlockMouse } from '../core/input.js';
 import { clamp } from '../core/math.js';
 import { store } from '../core/store.js';
+import { boss, resetBoss } from '../entities/boss/boss.js';
+import { hideChest } from '../entities/chest.js';
 import { closeDoors, openDoorsAfter } from '../entities/doors.js';
 import { clearEnemies, remainingCount, startWave } from '../entities/enemies.js';
+import { finishWaveForHanging, resetHanging } from '../entities/hanging.js';
+import { resetHatch } from '../entities/hatch.js';
 import { clearParticles } from '../entities/particles.js';
 import { resetPickups } from '../entities/pickups.js';
 import { player, resetPlayer } from '../entities/player.js';
@@ -15,6 +19,7 @@ import { resetWeapon } from '../entities/weapon.js';
 import { level } from '../levels/active.js';
 import { hud } from '../ui/hud.js';
 import { hideMenu, showMenu } from '../ui/menu.js';
+import { startBossIntro } from './cutscene.js';
 import { game, isActive, resetGame } from './state.js';
 
 // Tyhjentää kentän kaikesta, mikä jäi edellisestä kierroksesta
@@ -25,6 +30,11 @@ export function clearField() {
   clearEnemies();
   resetPickups();
   resetWeapon();
+  resetHanging();
+  resetHatch();
+  hideChest();
+  resetBoss();
+  hud.boss(null);
   resetPlayer();
 }
 
@@ -48,6 +58,7 @@ function startRound() {
   closeDoors();
   hud.reset(game, player.hearts);
   hideMenu();
+  if (level.boss) startBossIntro();
 }
 
 export function pause() {
@@ -75,7 +86,7 @@ export function finish(isFrozen) {
     button: 'Uusi yritys',
     stats: [
       ['Pisteet', game.score],
-      ['Aalto', game.wave],
+      level.boss ? ['Kalman voimat', `${bossStrength()} %`] : ['Aalto', game.wave],
       ['Hajotetut lumiukot', game.smashed],
       ['Osumatarkkuus', `${accuracy()} %`],
       ['Ennätys', Math.max(oldBest, game.score)],
@@ -83,8 +94,11 @@ export function finish(isFrozen) {
   });
 }
 
+const bossStrength = () => Math.ceil((boss.health / CFG.boss.health) * 100);
+
 function endMessage(isRecord, isFrozen) {
   if (isRecord) return 'Uusi ennätys! Hienosti heitetty.';
+  if (isFrozen && level.boss) return 'Kalma voitti tällä kertaa. Hyppää shokkiaallon yli!';
   if (isFrozen) return 'Pysy liikkeessä ja hae suojaa lumivalleista.';
   return 'Hyvä kierros. Pystytkö parempaan?';
 }
@@ -112,6 +126,7 @@ export function finishWave() {
   game.timeLeft = clamp(game.timeLeft + bonus, 0, CFG.round.maxSeconds);
   game.restTime = CFG.wave.pause;
   game.wavesWon = game.wave;
+  finishWaveForHanging();
   sound.waveDone();
   const doorNews = openDoorsAfter(game.wave);
   if (doorNews) hud.banner(doorNews, `Aalto voitettu, +${bonus} sekuntia`);

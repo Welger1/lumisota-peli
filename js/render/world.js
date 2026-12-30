@@ -8,7 +8,7 @@ export function createWorld(theme, kit) {
   const group = new THREE.Group();
   const clock = { value: 0 }; // sama kello kaikille liikkuville pinnoille
   const viewHeight = { value: 600 };
-  const textures = hasTextures(kit) ? createBlockTextures() : null;
+  let textures = hasTextures(kit) ? createBlockTextures() : null;
   group.add(
     createSky(theme.sky),
     createGround(theme.ground),
@@ -20,14 +20,31 @@ export function createWorld(theme, kit) {
   );
   if (kit.shell.length) group.add(createBlocks(kit.shell, textures, false));
   if (kit.shafts.length) group.add(createLightShafts(kit.shafts));
-  if (kit.candles.length) {
-    group.add(createFlames(kit.candles, clock), createHalos(kit.candles, clock, viewHeight));
-  }
+  const addCandles = (target, { candles }) => {
+    if (candles.length)
+      target.add(createFlames(candles, clock), createHalos(candles, clock, viewHeight));
+  };
+  addCandles(group, kit);
   for (const light of kit.lights) group.add(createPointLight(light));
 
   return {
     group,
     fog: new THREE.Fog(theme.fog.color, theme.fog.near, theme.fog.far),
+    // Irtonainen esine, kuten kattokruunu. solid = laatikot, fire = liekit ja valo erikseen.
+    createProp(propKit) {
+      if (hasTextures(propKit)) textures ??= createBlockTextures();
+      const solid = new THREE.Group();
+      const fire = new THREE.Group();
+      if (propKit.blocks.length) solid.add(createBlocks(propKit.blocks, textures, false));
+      if (propKit.lamps.length) solid.add(createLamps(propKit.lamps));
+      if (propKit.glows.length) fire.add(createGlows(propKit.glows, theme.glowStrength));
+      addCandles(fire, propKit);
+      const lights = propKit.lights.map(createPointLight);
+      const root = new THREE.Group();
+      root.add(solid, fire, ...lights);
+      group.add(root);
+      return { root, solid, fire, lights };
+    },
     setTime(seconds) {
       clock.value = seconds % 600;
     },

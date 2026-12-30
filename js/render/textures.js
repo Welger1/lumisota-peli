@@ -59,6 +59,37 @@ const PATTERNS = {
 
   cloth: (random) => (x, y) => 0.86 + ((x + y) % 2) * 0.07 - random() * 0.08,
 
+  // Jää: vaaleita halkeamia ja himmeitä kerroksia
+  ice(random) {
+    const cracks = Array.from({ length: 3 }, () => ({
+      start: Math.floor(random() * SIZE),
+      slope: random() < 0.5 ? 1 : -1,
+    }));
+    return (x, y) => {
+      const isCrack = cracks.some(({ start, slope }) => {
+        const bend = Math.floor(y / 5) % 2;
+        return (start + slope * y + bend + SIZE * 2) % SIZE === x;
+      });
+      return isCrack ? 1 : 0.74 + ((x * 3 + y * 5) % 7) * 0.015 + random() * 0.05;
+    };
+  },
+
+  // Murtunut vanha kivi
+  rubble(random) {
+    const cells = Array.from({ length: 9 }, () => ({
+      x: random() * SIZE,
+      y: random() * SIZE,
+      tone: 0.66 + random() * 0.3,
+    }));
+    return (x, y) => {
+      const wrap = (d) => Math.min(Math.abs(d), SIZE - Math.abs(d));
+      const near = cells
+        .map((cell) => ({ tone: cell.tone, d: Math.hypot(wrap(x - cell.x), wrap(y - cell.y)) }))
+        .sort((a, b) => a.d - b.d);
+      return near[1].d - near[0].d < 0.9 ? 0.42 : near[0].tone - random() * 0.08;
+    };
+  },
+
   // Kaiverrettu vinoruutukuvio
   carved(random) {
     return (x, y) => {
@@ -95,7 +126,7 @@ export function createBlockTextures() {
   return texture;
 }
 
-// Valaistu materiaali, joka lukee pinnan paikan maailman koordinaateista.
+// Valaistu materiaali, joka lukee pinnan paikan laatikon paikasta eikä sen koosta.
 // Näin pikselit ovat yhtä suuria kaikissa laatikoissa niiden koosta riippumatta.
 export function createTexturedMaterial(textures) {
   const material = new THREE.MeshLambertMaterial();
@@ -111,7 +142,7 @@ export function createTexturedMaterial(textures) {
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-        vec3 place = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;
+        vec3 place = (instanceMatrix * vec4(position, 1.0)).xyz;
         vec2 surface = abs(normal.x) > 0.5 ? place.zy : abs(normal.y) > 0.5 ? place.xz : place.xy;
         vSurface = vec3(surface, layer);`,
       );

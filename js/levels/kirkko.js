@@ -6,7 +6,6 @@ import {
   candelabra,
   candleStand,
   candleTable,
-  chandelier,
   crate,
   pew,
   pillar,
@@ -30,6 +29,7 @@ const RIDGE = 34;
 const GALLERY = { y: 8, inner: 26, from: -26, to: 34 };
 const CHOIR = { front: -27, steps: 5, height: 2 };
 const LOFT = { y: 9, front: 37 };
+const HATCH = { x: 0, y: CHOIR.height, z: -42 };
 
 export const kirkko = {
   id: 'kirkko',
@@ -71,6 +71,24 @@ export const kirkko = {
     { x: -11.4, z: -8, from: 7 }, // saarnatuoli
     { x: 0, z: -33, from: 8 }, // alttarin edusta
   ],
+  hanging: [
+    { kind: 'chandelier', x: 0, y: 12, z: -14, radius: 4, ceiling: RIDGE, light: true },
+    { kind: 'chandelier', x: 0, y: 12, z: 10, radius: 5, ceiling: RIDGE, light: true },
+    { kind: 'chandelier', x: 0, y: 12, z: 30, radius: 3.4, ceiling: RIDGE, light: true },
+    ...[-20, 20].flatMap((x) =>
+      [-8, 16].map((z) => ({ kind: 'chandelier', x, y: 10.5, z, radius: 1.8, ceiling: 20.5 })),
+    ),
+  ],
+  // Lukittu luukku kellariin. Avain on urkuparvella.
+  exit: {
+    to: 'kellari',
+    kind: 'hatch',
+    ...HATCH,
+    width: 2.7,
+    depth: 1.9,
+    key: { x: 5.6, y: LOFT.y, z: 41 },
+    hint: 'Luukku on lukossa. Avain on urkuparvella.',
+  },
   menuCamera: {
     position: { x: 3, y: 5.5, z: 38, sway: 4 },
     target: { x: -3, y: 8.5, z: -20, sway: 2 },
@@ -95,7 +113,6 @@ export const kirkko = {
     pews(kit);
     organLoft(kit);
     entrance(kit);
-    chandeliers(kit);
     sideAisles(kit);
   },
 };
@@ -327,15 +344,16 @@ function altar(kit) {
   kit.glow(0, y + 0.03, -40, 12, 0xffb060);
 }
 
-// Kellarin luukku alttarin takana. Se on vielä ketjuilla kiinni.
+// Kellarin luukun kehys alttarin takana. Itse luukku on tiedostossa entities/hatch.js.
 function cellarHatch(kit) {
-  const y = CHOIR.height;
-  const z = -42;
-  textured(kit, 'stone', () => kit.decor(0, y, z, 3.4, 0.1, 2.6, W.darkStone));
-  textured(kit, 'planks', () => kit.decor(0, y + 0.06, z, 2.8, 0.12, 2, W.dark));
-  for (const dx of [-0.9, 0.9]) kit.decor(dx, y + 0.12, z, 0.2, 0.1, 2.1, W.iron);
-  kit.decor(0, y + 0.16, z, 3, 0.1, 0.16, W.iron);
-  kit.decor(0, y + 0.16, z, 0.5, 0.2, 0.5, W.gold);
+  const { x, y, z } = HATCH;
+  textured(kit, 'stone', () => {
+    for (const side of [-1, 1]) {
+      kit.decor(x + side * 1.55, y, z, 0.4, 0.14, 2.7, W.darkStone);
+      kit.decor(x, y, z + side * 1.15, 3.5, 0.14, 0.4, W.darkStone);
+    }
+  });
+  kit.decor(x, y, z, 2.7, 0.02, 1.9, 0x05070c);
 }
 
 // Saarnatuoli pylvään kyljessä
@@ -418,21 +436,6 @@ function entrance(kit) {
     candelabra(kit, side * 5.6, 0, 43.5, 3);
   }
   kit.light(0, 6, 40, 0xffc48a, 140, 26);
-}
-
-function chandeliers(kit) {
-  for (const [z, radius] of [
-    [-14, 4],
-    [10, 5],
-    [30, 3.4],
-  ]) {
-    chandelier(kit, 0, 12, z, radius, RIDGE);
-    kit.light(0, 11, z, 0xffc78e, 400, 46);
-    kit.glow(0, 0.08, z, radius * 5, 0xffa850);
-  }
-  for (const side of [-1, 1]) {
-    for (const z of [-8, 16]) chandelier(kit, side * 20, 10.5, z, 1.8, 20.5);
-  }
 }
 
 // Suojia, kynttiläpöytiä ja rojua sivulaivoissa

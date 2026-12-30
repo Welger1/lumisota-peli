@@ -2,7 +2,9 @@
 import { buildNav } from '../core/nav.js';
 import { setEcho } from '../core/audio.js';
 import { setSolids } from '../core/physics.js';
+import { placeBoss } from '../entities/boss/boss.js';
 import { placeDoors } from '../entities/doors.js';
+import { placeHanging } from '../entities/hanging.js';
 import { dressEnemies } from '../entities/enemies.js';
 import { setLevel } from '../levels/active.js';
 import { LevelKit } from '../levels/kit.js';
@@ -17,11 +19,12 @@ export function loadLevel(level, stage) {
   const kit = new LevelKit();
   level.build(kit);
   setSolids(kit.solids);
-  buildNav(level.halfSize, level.playerStart.x, level.playerStart.z);
   setLevel(level);
-
   world = createWorld(level.theme, kit);
+  placeHanging(world);
+  buildNav(level.halfSize, level.playerStart.x, level.playerStart.z);
   stage.setWorld(world);
+  placeBoss(stage.scene);
   dressEnemies(level.enemyStyle);
   setEcho(level.echo ?? 0);
   placeDoors();

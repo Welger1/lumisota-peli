@@ -116,6 +116,16 @@ function pickSpot(pickup) {
   return spot;
 }
 
+// Kun kattokruunu putoaa, sen päällä ollut esine laskeutuu alas
+export function settlePickups(x, z, radius) {
+  for (const pickup of pickups) {
+    if (!pickup.active || Math.hypot(pickup.x - x, pickup.z - z) > radius) continue;
+    const from = pickup.y + 1;
+    pickup.y = from - raycast(pickup.x, from, pickup.z, 0, -1, 0, 40).t;
+    pickup.root.position.y = pickup.y;
+  }
+}
+
 export function updatePickups(dt, time, onPick) {
   timer -= dt;
   if (timer <= 0) {

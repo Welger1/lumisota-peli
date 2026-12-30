@@ -4,7 +4,9 @@ import { input } from '../core/input.js';
 import { aimRay, eyeHeight } from '../entities/aim.js';
 import { player } from '../entities/player.js';
 import { poseWeapon, showWeapon } from '../entities/weapon-model.js';
+import { moveCutsceneCamera } from '../game/cutscene.js';
 import { game } from '../game/state.js';
+import { weapon } from '../entities/weapon.js';
 import { level } from '../levels/active.js';
 import { hud } from '../ui/hud.js';
 import { updateRope } from './rope.js';
@@ -17,6 +19,12 @@ let currentFov = 0;
 
 export function updateView({ camera, world }, dt, seconds) {
   world.setTime(seconds);
+  if (game.status === 'cutscene') {
+    showWeapon(false);
+    updateRope(camera, player.hook, false);
+    moveCutsceneCamera(camera);
+    return;
+  }
   const isInGame = ['play', 'count', 'pause', 'travel'].includes(game.status);
   showWeapon(isInGame);
   if (isInGame) followPlayer(camera, dt, seconds);
@@ -53,6 +61,7 @@ function followPlayer(camera, dt, seconds) {
   const isHookReady = hook.cooldown <= 0;
   const canReach = Boolean(aimRay(CFG.hook.range).box);
   hud.aim(canReach && isHookReady, isHookReady && !hook.on);
+  hud.weapon(weapon.next ?? weapon.kind);
 }
 
 function easeFov(camera, wanted, dt) {

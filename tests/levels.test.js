@@ -5,6 +5,7 @@ import { CFG } from '../js/config.js';
 import { buildNav, isWalkable } from '../js/core/nav.js';
 import { overlap, rayBox, raycast, setSolids } from '../js/core/physics.js';
 import { findLevel, levels } from '../js/levels/index.js';
+import { HANGING_PIECES } from '../js/levels/hanging-pieces.js';
 import { LevelKit } from '../js/levels/kit.js';
 
 test('kenttien tunnukset ovat erilaisia', () => {
@@ -15,6 +16,13 @@ for (const level of levels) {
   test(`kenttä "${level.name}"`, async (t) => {
     const kit = new LevelKit();
     level.build(kit);
+    for (const item of level.hanging ?? []) {
+      const { wreck, whole } = HANGING_PIECES[item.kind];
+      wreck(new LevelKit({ hasGround: false }), item);
+      const propKit = new LevelKit({ hasGround: false });
+      whole(propKit, item);
+      kit.solids.push(...propKit.solids);
+    }
     setSolids(kit.solids);
     const { playerStart: start, spawns, pickups, edge, halfSize } = level;
     buildNav(halfSize, start.x, start.z);

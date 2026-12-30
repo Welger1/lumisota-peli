@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { raycast } from '../core/physics.js';
 
-const COUNT = 10;
+const COUNT = 14;
 const rings = [];
 
 export function initWarnings(scene) {

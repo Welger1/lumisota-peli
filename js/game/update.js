@@ -4,26 +4,55 @@ import { sound } from '../core/audio.js';
 import { trace } from '../core/errors.js';
 import { input, updateInput } from '../core/input.js';
 import { updateLook } from '../entities/aim.js';
-import { remainingCount, targets, updateEnemies } from '../entities/enemies.js';
+import { remainingCount, updateEnemies } from '../entities/enemies.js';
+import { updateHanging } from '../entities/hanging.js';
+import { updateHatch } from '../entities/hatch.js';
+import { targets } from '../entities/targets.js';
 import { updatePlayer } from '../entities/movement.js';
 import { updateParticles } from '../entities/particles.js';
 import { updatePickups } from '../entities/pickups.js';
 import { player } from '../entities/player.js';
 import { updateSnowballs } from '../entities/snowballs.js';
 import { updateWarnings } from '../entities/warnings.js';
-import { isWeaponReady, pullTrigger, updateWeapon } from '../entities/weapon.js';
+import {
+  isWeaponReady,
+  pullTrigger,
+  selectWeapon,
+  updateWeapon,
+  weapon,
+} from '../entities/weapon.js';
 import { hud } from '../ui/hud.js';
 import { updateDoors } from '../entities/doors.js';
 import { level } from '../levels/active.js';
-import { launchBall, onEnemyHit, onPickup, onPlayerHit, onSplash } from './combat.js';
+import { updateBossFight } from './boss-fight.js';
+import {
+  launchBall,
+  onCrash,
+  onEnemyHit,
+  onPickup,
+  onPlayerHit,
+  onPropHit,
+  onSplash,
+} from './combat.js';
+import { updateCutscene } from './cutscene.js';
 import { finish, finishWave, startNextWave } from './round.js';
 import { game, isActive } from './state.js';
 import { travelTo } from './travel.js';
 
 const playerBox = { x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0 };
-const ballEvents = { enemyHit: onEnemyHit, playerHit: onPlayerHit, splash: onSplash };
+const ballEvents = {
+  enemyHit: onEnemyHit,
+  playerHit: onPlayerHit,
+  splash: onSplash,
+  propHit: onPropHit,
+};
 
 export function updateGame(dt) {
+  if (game.status === 'cutscene') {
+    trace.step = 'esittelyklippi';
+    updateCutscene(dt);
+    return;
+  }
   if (!isActive()) return;
   trace.step = 'ohjaus';
   updateInput(dt);
@@ -47,17 +76,23 @@ function updateCountdown(dt) {
 function updatePlay(dt) {
   game.clock += dt;
   trace.step = 'kello';
-  updateClock(dt);
+  if (!level.boss) updateClock(dt); // pomotaistelussa ei ole kelloa
   trace.step = 'pelaaja';
   updatePlayer(dt);
   trace.step = 'lumiukot';
   updateEnemies(dt, onPlayerHit);
   if (game.status !== 'play') return; // osuma saattoi päättää kierroksen
+  trace.step = 'pomo';
+  if (level.boss) updateBossFight(dt);
+  if (game.status !== 'play') return;
   trace.step = 'kerättävät';
   updatePickups(dt, game.clock, onPickup);
   trace.step = 'kombo';
   updateCombo(dt);
-  trace.step = 'lumilinko';
+  trace.step = 'putoavat esineet';
+  updateHanging(dt, game.clock, onCrash);
+  if (game.status !== 'play') return;
+  trace.step = 'ase';
   updateWeapon(dt, launchBall);
   handleTrigger();
   trace.step = 'lumipallot';
@@ -67,9 +102,10 @@ function updatePlay(dt) {
   updateParticles(dt, player.x, playerBox.y1, player.z);
   if (game.status !== 'play') return;
   trace.step = 'aallot';
-  updateWave();
+  if (!level.boss) updateWave();
+  if (game.status !== 'play') return;
   trace.step = 'ovet';
-  if (updateDoors(dt) && game.status === 'play') travelTo(level.exit.to);
+  if (updateDoors(dt) || updateHatch(dt, game.clock)) travelTo(level.exit.to);
 }
 
 // Kello seisoo aaltojen välissä
@@ -93,8 +129,15 @@ function updateCombo(dt) {
 
 // Napautus ja Q muistetaan, jos linko on vielä virittymässä
 function handleTrigger() {
+  if (input.weapon) {
+    const other = weapon.kind === 'bow' ? 'launcher' : 'bow';
+    selectWeapon(input.weapon === 'swap' ? other : input.weapon);
+    input.weapon = null;
+  }
+  const wantsGiant = input.giant && game.giants > 0;
+  if (wantsGiant && weapon.kind === 'bow') selectWeapon('launcher'); // jättipallo lähtee vain lingosta
   if (!isWeaponReady()) return;
-  if (input.giant && game.giants > 0) {
+  if (wantsGiant) {
     game.giants -= 1;
     hud.giants(game.giants);
     pullTrigger(true);
@@ -117,7 +160,7 @@ function movePlayerBox() {
 
 function updateWave() {
   const left = remainingCount();
-  hud.wave(game.wave, left);
+  hud.wave(Math.max(1, game.wave), left);
   if (left === 0 && game.restTime <= 0) finishWave();
   if (game.timeLeft <= 0) finish(false);
 }

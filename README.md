@@ -9,6 +9,7 @@ _A browser-based first-person snowball game set in a wintry, box-style Helsinki.
 ![Lähiön piha pakkasaamuna](kuvat/lahio.jpg)
 
 ![Kirkkosali, kaapu-ukot ja kattokruunut](kuvat/kirkko.jpg)
+![Jäätynyt krypta ja Kalma, kellarin routakuningas](kuvat/kellari.jpg)
 
 **[Pelaa selaimessa: lumisota.netlify.app](https://lumisota.netlify.app)** (tarvitset tietokoneen, näppäimistön ja hiiren)
 
@@ -29,9 +30,10 @@ Avaa sitten selaimessa <http://localhost:8000>.
 | Näppäin            | Toiminto                      |
 | ------------------ | ----------------------------- |
 | W A S D            | Liiku                         |
-| Hiiren vasen       | Ammu lumilingolla             |
+| Hiiren vasen       | Ammu                          |
 | Hiiren oikea tai E | Pidä pohjassa: tarttumakoukku |
 | Q                  | Ammu jättilumipallo           |
+| 1, 2 tai rulla     | Vaihda asetta                 |
 | Välilyönti         | Hyppää                        |
 | Shift              | Juokse                        |
 | Esc                | Tauko                         |
@@ -39,14 +41,18 @@ Avaa sitten selaimessa <http://localhost:8000>.
 
 ## Ominaisuudet
 
-- Kolme kenttää: talvinen tori, lähiön piha ja kirkkosali. Jokaisella on oma ennätyksensä.
+- Neljä kenttää: talvinen tori, lähiön piha, kirkkosali ja jäätynyt krypta. Jokaisella on oma ennätyksensä.
 - Kirkkosali löytyy torilta: tuomiokirkon ovet aukeavat, kun kolme aaltoa on voitettu
+- Kattokruunut voi ampua alas ketjusta lumiukkojen päälle
+- Alttarin takana on lukittu luukku. Avain odottaa jossain korkealla.
+- Kellarissa on pomotaistelu, jolla on esittelyklippi, oma elämäpalkki ja kolme vaihetta
+- Jääpuikkojousi: hidas ja voimakas ase, joka lävistää rivissä olevat. Löydetty jousi säilyy kaikissa kentissä.
 - Vaikeutuvat aallot, joiden voittamisesta saa lisäaikaa
 - Kolme lumiukkotyyppiä: tavallinen, nopea ja iso
 - Lumiukot etsivät reitin pelaajan luo ja heittävät kaaressa myös katoille
 - Glögiä ja jättilumipalloja kerättäväksi, enimmäkseen katoilta
 - Komboputki, joka nostaa pisteet jopa viisinkertaisiksi
-- Äänet tehdään koodilla, joten äänitiedostoja ei ole
+- Äänet tehdään koodilla, mutta ne voi korvata omilla tiedostoilla
 
 ## Koodin rakenne
 
@@ -56,12 +62,22 @@ js/
 ├── config.js      kaikki säädöt: nopeudet, aallot, ase ja vaikeus
 ├── core/          törmäykset, reitinhaku, ohjaus, äänet ja virheiden näyttö
 ├── levels/        kentät ja niiden rakennuspalikat
-├── entities/      pelaaja, koukku, lumilinko, lumiukot, lumipallot ja esineet
+├── entities/      pelaaja, koukku, aseet, lumiukot, pomo, ammukset ja esineet
 ├── game/          kierroksen kulku, pisteet ja säännöt
 ├── render/        kamera, taivas, kentän piirto ja kuvan tarkkuus
 └── ui/            valikko, pelin aikainen näyttö ja kehittäjän tiedot
+sounds/            omat äänet ja musiikki
 tests/             automaattiset testit
 ```
+
+### Omat äänet ja musiikki
+
+1. Kopioi mp3- tai ogg-tiedosto kansioon `sounds/`.
+2. Lisää rivi tiedostoon `sounds/index.js`, esimerkiksi `bell: 'kello.mp3'`.
+   Äänten nimet ovat luettelossa samassa tiedostossa. Musiikin nimi on kentän tunnus.
+3. Lisää tekijä ja lisenssi tiedostoon `sounds/LAHTEET.md`.
+
+Lisää vain ääniä, joiden lisenssi sallii julkaisun, koska tämä repo on julkinen.
 
 ### Uusi kenttä
 
@@ -83,7 +99,8 @@ Kentän valinta ilmestyy valikkoon itsestään, kun kenttiä on vähintään kak
 
 - Jos peli kaatuu, ruudulle tulee virheen vaihe, tiedosto ja rivi.
 - Avaa peli osoitteessa, jonka lopussa on `#debug`, niin näet ruutunopeuden, tilan ja pelaajan paikan.
-  Silloin valikossa ovat kaikki kentät, ja `peli.openDoors()` avaa kirkon ovet heti.
+  Silloin valikossa ovat kaikki kentät, `peli.openDoors()` avaa ovet heti
+  ja `peli.takeKey()` antaa kellarin avaimen.
   Pelin osat ovat silloin selaimen konsolissa nimellä `peli`, esimerkiksi `peli.game.giants = 3`.
 
 ## Testit ja muotoilu
@@ -104,6 +121,7 @@ npm run format
 
 ## Versiot
 
+- **v2.5.0** Jäätynyt krypta, pomotaistelu, jääpuikkojousi, putoavat kattokruunut ja omien äänten tuki
 - **v2.4.0** Kirkkosali: ovet torilta, kaapu-ukot, pikselipinnat, kynttilänvalo ja kaiku
 - **v2.3.0** Uusi kenttä: lähiön piha
 - **v2.2.0** Koodi jaettu selkeisiin osiin, tuki useille kentille, virheilmoitukset ja testit
