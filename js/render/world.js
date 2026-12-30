@@ -1,32 +1,43 @@
 // Piirtää kentän LevelKit-datasta. Kaikki saman tyypin laatikot menevät yhdellä piirtokutsulla.
 import * as THREE from 'three';
-import { createSky, createSnowfall } from './sky.js';
+import { createFlames, createHalos, createLightShafts } from './candlelight.js';
+import { createAir, createSky } from './sky.js';
+import { createBlockTextures, createTexturedMaterial, textureLayer } from './textures.js';
 
 export function createWorld(theme, kit) {
   const group = new THREE.Group();
-  const snowfall = createSnowfall(theme.snowflakes);
+  const clock = { value: 0 }; // sama kello kaikille liikkuville pinnoille
+  const viewHeight = { value: 600 };
+  const textures = hasTextures(kit) ? createBlockTextures() : null;
   group.add(
     createSky(theme.sky),
     createGround(theme.ground),
-    createBlocks(kit.blocks),
+    createBlocks(kit.blocks, textures, true),
     createLamps(kit.lamps),
     createGlows(kit.glows, theme.glowStrength),
     ...createLights(theme),
-    snowfall,
+    createAir(theme.air, clock, viewHeight),
   );
+  if (kit.shell.length) group.add(createBlocks(kit.shell, textures, false));
+  if (kit.shafts.length) group.add(createLightShafts(kit.shafts));
+  if (kit.candles.length) {
+    group.add(createFlames(kit.candles, clock), createHalos(kit.candles, clock, viewHeight));
+  }
+  for (const light of kit.lights) group.add(createPointLight(light));
 
   return {
     group,
     fog: new THREE.Fog(theme.fog.color, theme.fog.near, theme.fog.far),
     setTime(seconds) {
-      snowfall.material.uniforms.time.value = seconds % 600;
+      clock.value = seconds % 600;
     },
     setViewHeight(pixels) {
-      snowfall.material.uniforms.viewHeight.value = pixels;
+      viewHeight.value = pixels;
     },
     // Vapauttaa näytönohjaimen muistin, kun kenttä vaihtuu
     dispose() {
       group.removeFromParent();
+      textures?.dispose();
       group.traverse((object) => {
         object.geometry?.dispose();
         object.material?.map?.dispose();
@@ -45,9 +56,16 @@ function createGround(color) {
   return ground;
 }
 
-function createBlocks(blocks) {
-  const mesh = createBoxes(blocks, new THREE.MeshLambertMaterial());
-  mesh.castShadow = true;
+const hasTextures = (kit) => [...kit.blocks, ...kit.shell].some((b) => b.texture !== 'plain');
+
+function createBlocks(blocks, textures, castsShadow) {
+  const material = textures ? createTexturedMaterial(textures) : new THREE.MeshLambertMaterial();
+  const mesh = createBoxes(blocks, material);
+  if (textures) {
+    const layers = Float32Array.from(blocks, (block) => textureLayer(block.texture));
+    mesh.geometry.setAttribute('layer', new THREE.InstancedBufferAttribute(layers, 1));
+  }
+  mesh.castShadow = castsShadow;
   mesh.receiveShadow = true;
   return mesh;
 }
@@ -83,7 +101,9 @@ function createGlows(glows, strength) {
   const geometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const mesh = new THREE.InstancedMesh(geometry, material, glows.length);
   const matrix = new THREE.Matrix4();
-  glows.forEach(({ x, y, z, size }, i) => {
+  const tint = new THREE.Color();
+  glows.forEach(({ x, y, z, size, color }, i) => {
+    mesh.setColorAt(i, tint.set(color));
     mesh.setMatrixAt(i, matrix.makeScale(size, 1, size).setPosition(x, y + 0.03, z));
   });
   mesh.frustumCulled = false;
@@ -117,4 +137,10 @@ function createLights({ ambient, sun }) {
   const area = { left: -52, right: 52, top: 52, bottom: -52, near: 1, far: 160 };
   Object.assign(sunLight.shadow.camera, area);
   return [skyLight, sunLight];
+}
+
+function createPointLight({ x, y, z, color, strength, range }) {
+  const light = new THREE.PointLight(color, strength, range);
+  light.position.set(x, y, z);
+  return light;
 }

@@ -34,7 +34,12 @@ export class LevelKit {
   constructor() {
     this.blocks = []; // valaistut laatikot
     this.lamps = []; // hehkuvat laatikot: ikkunat ja lamput
-    this.glows = []; // valoläikät lumella
+    this.glows = []; // valoläikät maassa
+    this.shell = []; // ulkoseinät ja katot, jotka eivät luo varjoja
+    this.candles = []; // lepattavat liekit
+    this.shafts = []; // ikkunoista lankeavat valokiilat
+    this.lights = []; // oikeat pistevalot. Pidä määrä pienenä, koska ne ovat raskaita.
+    this.texture = 'plain'; // seuraavien laatikoiden pinta, katso render/textures.js
     this.solids = [makeSolid(-GROUND, -4, -GROUND, GROUND, 0, GROUND)]; // törmäykset, ensin maa
   }
 
@@ -46,7 +51,13 @@ export class LevelKit {
 
   // Koristelaatikko, jonka läpi voi kulkea
   decor(x, y, z, w, h, d, color) {
-    this.blocks.push({ x, y: y + h / 2, z, w, h, d, color });
+    this.blocks.push({ x, y: y + h / 2, z, w, h, d, color, texture: this.texture });
+  }
+
+  // Ulkoseinä tai katto. Valo pääsee sen läpi sisätilaan.
+  wall(x, y, z, w, h, d, color) {
+    this.shell.push({ x, y: y + h / 2, z, w, h, d, color, texture: this.texture });
+    this.solid(x, y, z, w, h, d);
   }
 
   // Näkymätön este
@@ -60,8 +71,26 @@ export class LevelKit {
   }
 
   // Valoläikkä maassa
-  glow(x, y, z, size) {
-    this.glows.push({ x, y, z, size });
+  glow(x, y, z, size, color = 0xffffff) {
+    this.glows.push({ x, y, z, size, color });
+  }
+
+  // Kynttilä: vahaosa ja liekki. y on kynttilän alareuna.
+  candle(x, y, z, height = 0.4, size = 1) {
+    const texture = this.texture;
+    this.texture = 'plain';
+    this.decor(x, y, z, 0.12 * size, height, 0.12 * size, 0xf4ead2);
+    this.texture = texture;
+    this.candles.push({ x, y: y + height, z, size });
+  }
+
+  // Valokiila ikkunasta (from) lattiaan (to)
+  shaft(from, to, width, color, strength) {
+    this.shafts.push({ from, to, width, color, strength });
+  }
+
+  light(x, y, z, color, strength, range) {
+    this.lights.push({ x, y, z, color, strength, range });
   }
 
   // Ohut lumikerros laatikon päälle

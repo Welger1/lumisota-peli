@@ -17,7 +17,7 @@ let currentFov = 0;
 
 export function updateView({ camera, world }, dt, seconds) {
   world.setTime(seconds);
-  const isInGame = ['play', 'count', 'pause'].includes(game.status);
+  const isInGame = ['play', 'count', 'pause', 'travel'].includes(game.status);
   showWeapon(isInGame);
   if (isInGame) followPlayer(camera, dt, seconds);
   else showMenuView(camera, dt, seconds);

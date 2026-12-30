@@ -371,7 +371,7 @@ function trees(kit) {
   birch(kit, 4, 11, 6.5);
   birch(kit, -24, 9, 7.5);
   birch(kit, 25, 12, 7);
-  birch(kit, 13, 30, 6.5);
+  birch(kit, -21, 31, 6.5);
   birch(kit, -9, 32, 7);
 }
 

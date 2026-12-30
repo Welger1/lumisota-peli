@@ -1,5 +1,8 @@
 // Valaistus ja tunnelma. Kenttä valitsee yhden näistä tai määrittelee oman.
 
+// Ilmassa leijuvat hiutaleet: määrä, putoamisnopeus, ajelehtiminen, koko ja väri
+const SNOWFALL = { count: 1400, fall: 2.1, drift: 1, size: 0.05, color: [0.95, 0.97, 1.0, 0.75] };
+
 export const winterDusk = {
   // Taivaan värit [punainen, vihreä, sininen] väliltä 0..1: taivaanranta, keskikorkeus ja yläosa
   sky: { horizon: [0.93, 0.6, 0.52], middle: [0.55, 0.55, 0.78], top: [0.17, 0.27, 0.52] },
@@ -8,7 +11,7 @@ export const winterDusk = {
   ambient: { sky: 0x9db8f2, ground: 0x8794bd, strength: 2.1 },
   sun: { color: 0xffb48a, strength: 2.6, x: -34, y: 40, z: 52 },
   glowStrength: 1, // lamppujen valoläikät
-  snowflakes: 1400,
+  air: SNOWFALL,
 };
 
 export const frostyMorning = {
@@ -18,5 +21,16 @@ export const frostyMorning = {
   ambient: { sky: 0xb9d6ff, ground: 0xa9b4d6, strength: 2.0 },
   sun: { color: 0xffdca8, strength: 3.0, x: 46, y: 38, z: 34 },
   glowStrength: 0.25,
-  snowflakes: 500,
+  air: { ...SNOWFALL, count: 500 },
+};
+
+// Kirkon sisätila: kuunvalo ikkunoista ja lämmin kynttilänvalo
+export const candlelit = {
+  sky: { horizon: [0.05, 0.05, 0.09], middle: [0.04, 0.05, 0.1], top: [0.03, 0.04, 0.09] },
+  fog: { color: 0x1d1420, near: 30, far: 150 },
+  ground: 0x4a3626,
+  ambient: { sky: 0xc9b2a0, ground: 0x6b4a34, strength: 1.35 },
+  sun: { color: 0xa9bcff, strength: 1.5, x: -44, y: 48, z: 12 },
+  glowStrength: 0.8,
+  air: { count: 700, fall: 0.12, drift: 0.25, size: 0.022, color: [1.0, 0.82, 0.55, 0.5] }, // pöly
 };
