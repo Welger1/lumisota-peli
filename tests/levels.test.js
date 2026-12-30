@@ -1,0 +1,54 @@
+// Nämä testit ajetaan jokaiselle kentälle, joten uuden kentän virheet löytyvät heti.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { CFG } from '../js/config.js';
+import { buildNav, isWalkable } from '../js/core/nav.js';
+import { overlap, raycast, setSolids } from '../js/core/physics.js';
+import { levels } from '../js/levels/index.js';
+import { LevelKit } from '../js/levels/kit.js';
+
+test('kenttien tunnukset ovat erilaisia', () => {
+  assert.equal(new Set(levels.map((level) => level.id)).size, levels.length);
+});
+
+for (const level of levels) {
+  test(`kenttä "${level.name}"`, async (t) => {
+    const kit = new LevelKit();
+    level.build(kit);
+    setSolids(kit.solids);
+    const { playerStart: start, spawns, pickups, edge, halfSize } = level;
+    buildNav(halfSize, start.x, start.z);
+
+    await t.test('kaikki tiedot ovat mukana', () => {
+      for (const key of ['id', 'name', 'theme', 'menuCamera', 'menuCast'])
+        assert.ok(level[key], key);
+    });
+
+    await t.test('laatikoiden mitat ovat kelvollisia', () => {
+      for (const box of [...kit.blocks, ...kit.lamps]) {
+        const numbers = [box.x, box.y, box.z, box.w, box.h, box.d, box.color];
+        assert.ok(numbers.every(Number.isFinite), JSON.stringify(box));
+        assert.ok(box.w > 0 && box.h > 0 && box.d > 0, JSON.stringify(box));
+      }
+    });
+
+    await t.test('pelaaja ei aloita seinän sisältä', () => {
+      const { radius, height } = CFG.player;
+      assert.equal(overlap(start.x, start.y + 0.001, start.z, radius, height), null);
+    });
+
+    await t.test('lumiukot pääsevät syntypaikoistaan pelaajan luo', () => {
+      assert.ok(spawns.length >= 4);
+      for (const { x, z } of spawns) assert.ok(isWalkable(x, z), `syntypaikka ${x}, ${z}`);
+    });
+
+    await t.test('kerättävät laskeutuvat jonkin pinnan päälle', () => {
+      assert.ok(pickups.length > CFG.pickups.atOnce);
+      for (const { x, z, from } of pickups) {
+        assert.ok(Math.abs(x) < edge && Math.abs(z) < edge, `paikka ${x}, ${z} on kentän ulkona`);
+        const hit = raycast(x, from, z, 0, -1, 0, 40);
+        assert.ok(hit.box && hit.t > 0, `paikka ${x}, ${z}`);
+      }
+    });
+  });
+}
