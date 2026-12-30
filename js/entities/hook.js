@@ -2,11 +2,14 @@
 import { CFG } from '../config.js';
 import { sound } from '../core/audio.js';
 import { input } from '../core/input.js';
+import { overlap } from '../core/physics.js';
 import { aimRay, eyeHeight, look } from './aim.js';
 import { player } from './player.js';
 
 const HOOK = CFG.hook;
 const STUCK_LIMIT = 0.45;
+const LEDGE_LIFT = 0.5;
+const OVER_SPEED = 6;
 
 // Palauttaa true, kun koukku vetää pelaajaa. Silloin tavallinen liike on pois käytöstä.
 export function updateHook(dt) {
@@ -40,7 +43,7 @@ function attach() {
   hook.isLedge = top - hook.y < HOOK.ledgeHelp && top > player.y + 0.6;
   hook.targetX = hook.x;
   hook.targetZ = hook.z;
-  hook.targetY = hook.isLedge ? top + 0.5 : Math.max(0, hook.y - 1);
+  hook.targetY = hook.isLedge ? top + LEDGE_LIFT : Math.max(0, hook.y - 1);
 
   const flat = Math.hypot(look.x, look.z) || 1;
   hook.overX = look.x / flat;
@@ -74,9 +77,7 @@ function pull(dt) {
   }
 
   if (hook.isLedge && dy < 0.45 && side < 1.3) {
-    player.vx = hook.overX * 6;
-    player.vy = 5;
-    player.vz = hook.overZ * 6;
+    climbOver(hook);
     release();
     return false;
   }
@@ -98,4 +99,21 @@ function pull(dt) {
   player.vy += ((dy / distance) * HOOK.speed - player.vy) * ease;
   player.vz += ((dz / distance) * HOOK.speed - player.vz) * ease;
   return true;
+}
+
+// Ponnahdus reunan yli. Matalan katon alla, kuten parvekkeella, mennään matalana, ettei pää osu.
+function climbOver(hook) {
+  const { radius, height } = CFG.player;
+  const top = hook.targetY - LEDGE_LIFT;
+  const insideX = player.x + hook.overX * 0.9;
+  const insideZ = player.z + hook.overZ * 0.9;
+  const hasHeadroom = !overlap(insideX, top + 0.6, insideZ, radius, height);
+  if (!hasHeadroom) {
+    const lowered = Math.min(player.y, top + 0.05);
+    player.stepLift += player.y - lowered;
+    player.y = lowered;
+  }
+  player.vx = hook.overX * OVER_SPEED;
+  player.vy = hasHeadroom ? 5 : 2.2;
+  player.vz = hook.overZ * OVER_SPEED;
 }
