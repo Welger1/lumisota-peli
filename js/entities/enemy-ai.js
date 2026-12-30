@@ -193,6 +193,7 @@ function throwAtPlayer(enemy, isPlayerOnRoof) {
 
   throwBall({
     isMine: false,
+    look: enemy.throwsCandles ? 'candle' : 'snow',
     ...hand,
     vx: (targetX - hand.x) / time,
     vy: arcSpeed(hand.y, targetY, time),

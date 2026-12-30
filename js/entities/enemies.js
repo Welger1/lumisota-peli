@@ -3,7 +3,7 @@ import { CFG } from '../config.js';
 import { groundAt, isWalkable, updateNav } from '../core/nav.js';
 import { level } from '../levels/active.js';
 import { updateEnemyAi } from './enemy-ai.js';
-import { createEnemyModel, poseEnemy } from './enemy-model.js';
+import { createEnemyModel, dressEnemy, poseEnemy } from './enemy-model.js';
 import { burst } from './particles.js';
 import { player } from './player.js';
 
@@ -33,6 +33,8 @@ function createEnemy(kind, type, number) {
   const enemy = {
     kind,
     type,
+    number,
+    throwsCandles: false,
     model: createEnemyModel(kind, number),
     alive: false,
     health: 0,
@@ -67,6 +69,10 @@ const createHitBox = (owner, isHead) => ({
   y1: 0,
   z1: 0,
 });
+
+export function dressEnemies(style) {
+  for (const enemy of enemies) dressEnemy(enemy, style);
+}
 
 export const aliveCount = () => enemies.filter((e) => e.alive).length;
 export const remainingCount = () => queue.length + aliveCount();

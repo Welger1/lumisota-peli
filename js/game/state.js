@@ -2,13 +2,16 @@
 import { CFG } from '../config.js';
 
 export const game = {
-  // menu = alkuvalikko, count = lähtölaskenta, play = peli käynnissä, pause = tauko, over = loppu
+  // menu = alkuvalikko, count = lähtölaskenta, play = peli käynnissä, pause = tauko, over = loppu,
+  // travel = siirtymä kentästä toiseen
   status: 'menu',
   resumeTo: 'play', // tila, johon tauolta palataan
   timeLeft: 0,
   countdown: 0,
   clock: 0, // pelattu aika animaatioita varten
   wave: 0,
+  wavesWon: 0,
+  homeLevel: null, // kenttä, josta kierros alkoi. Ennätys ja uusi yritys kuuluvat sille.
   restTime: 0, // tauko aaltojen välissä
   score: 0,
   combo: 1,
@@ -28,6 +31,7 @@ export function resetGame() {
     timeLeft: CFG.round.seconds,
     countdown: CFG.round.countdown + 0.99,
     wave: 0,
+    wavesWon: 0,
     restTime: 0,
     score: 0,
     combo: 1,

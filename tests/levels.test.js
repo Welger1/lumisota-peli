@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CFG } from '../js/config.js';
 import { buildNav, isWalkable } from '../js/core/nav.js';
-import { overlap, raycast, setSolids } from '../js/core/physics.js';
-import { levels } from '../js/levels/index.js';
+import { overlap, rayBox, raycast, setSolids } from '../js/core/physics.js';
+import { findLevel, levels } from '../js/levels/index.js';
 import { LevelKit } from '../js/levels/kit.js';
 
 test('kenttien tunnukset ovat erilaisia', () => {
@@ -40,6 +40,33 @@ for (const level of levels) {
     await t.test('lumiukot pääsevät syntypaikoistaan pelaajan luo', () => {
       assert.ok(spawns.length >= 4);
       for (const { x, z } of spawns) assert.ok(isWalkable(x, z), `syntypaikka ${x}, ${z}`);
+    });
+
+    await t.test('valikon kameran edessä ei ole estettä', () => {
+      const { position: from, target } = level.menuCamera;
+      for (const swing of [-1, -0.5, 0, 0.5, 1]) {
+        const eye = [from.x + swing * from.sway, from.y, from.z];
+        const to = [target.x + swing * target.sway, target.y, target.z];
+        const direction = eye.map((start, i) => to[i] - start);
+        const length = Math.hypot(...direction);
+        for (const box of kit.blocks) {
+          const half = { x: box.w / 2, y: box.h / 2, z: box.d / 2 };
+          const bounds = {
+            x0: box.x - half.x,
+            x1: box.x + half.x,
+            y0: box.y - half.y,
+            y1: box.y + half.y,
+            z0: box.z - half.z,
+            z1: box.z + half.z,
+          };
+          const distance = rayBox(...eye, ...direction, bounds) * length;
+          assert.ok(distance > 5, `laatikko ${box.x}, ${box.y}, ${box.z} on kameran edessä`);
+        }
+      }
+    });
+
+    await t.test('ovi johtaa olemassa olevaan kenttään', () => {
+      if (level.exit) assert.ok(findLevel(level.exit.to));
     });
 
     await t.test('kerättävät laskeutuvat jonkin pinnan päälle', () => {

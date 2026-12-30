@@ -4,6 +4,7 @@ import { initAudio, sound } from '../core/audio.js';
 import { lockMouse, releaseAll, unlockMouse } from '../core/input.js';
 import { clamp } from '../core/math.js';
 import { store } from '../core/store.js';
+import { closeDoors, openDoorsAfter } from '../entities/doors.js';
 import { clearEnemies, remainingCount, startWave } from '../entities/enemies.js';
 import { clearParticles } from '../entities/particles.js';
 import { resetPickups } from '../entities/pickups.js';
@@ -43,6 +44,8 @@ function startRound() {
   releaseAll();
   clearField();
   resetGame();
+  game.homeLevel = level;
+  closeDoors();
   hud.reset(game, player.hearts);
   hideMenu();
 }
@@ -62,9 +65,10 @@ export function finish(isFrozen) {
   unlockMouse();
   sound.end();
 
-  const oldBest = store.getNumber(level.bestScoreKey, 0);
+  const { bestScoreKey } = game.homeLevel;
+  const oldBest = store.getNumber(bestScoreKey, 0);
   const isRecord = game.score > oldBest;
-  if (isRecord) store.set(level.bestScoreKey, game.score);
+  if (isRecord) store.set(bestScoreKey, game.score);
   showMenu({
     title: isFrozen ? 'Jäädyit!' : 'Aika loppui',
     lead: endMessage(isRecord, isFrozen),
@@ -107,6 +111,9 @@ export function finishWave() {
   const bonus = CFG.wave.bonusSeconds(game.wave);
   game.timeLeft = clamp(game.timeLeft + bonus, 0, CFG.round.maxSeconds);
   game.restTime = CFG.wave.pause;
+  game.wavesWon = game.wave;
   sound.waveDone();
-  hud.banner('Aalto voitettu', `+${bonus} sekuntia`);
+  const doorNews = openDoorsAfter(game.wave);
+  if (doorNews) hud.banner(doorNews, `Aalto voitettu, +${bonus} sekuntia`);
+  else hud.banner('Aalto voitettu', `+${bonus} sekuntia`);
 }

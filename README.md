@@ -6,7 +6,9 @@ _A browser-based first-person snowball game set in a wintry, box-style Helsinki.
 
 ![Pelinäkymä: lumilinko, kolme lumiukkotyyppiä ja tuomiokirkko](kuvat/peli.jpg)
 
-![Toinen kenttä: lähiön piha pakkasaamuna](kuvat/lahio.jpg)
+![Lähiön piha pakkasaamuna](kuvat/lahio.jpg)
+
+![Kirkkosali, kaapu-ukot ja kattokruunut](kuvat/kirkko.jpg)
 
 **[Pelaa selaimessa: lumisota.netlify.app](https://lumisota.netlify.app)** (tarvitset tietokoneen, näppäimistön ja hiiren)
 
@@ -37,7 +39,8 @@ Avaa sitten selaimessa <http://localhost:8000>.
 
 ## Ominaisuudet
 
-- Kaksi kenttää: talvinen tori ja lähiön piha. Kummallakin on oma ennätyksensä.
+- Kolme kenttää: talvinen tori, lähiön piha ja kirkkosali. Jokaisella on oma ennätyksensä.
+- Kirkkosali löytyy torilta: tuomiokirkon ovet aukeavat, kun kolme aaltoa on voitettu
 - Vaikeutuvat aallot, joiden voittamisesta saa lisäaikaa
 - Kolme lumiukkotyyppiä: tavallinen, nopea ja iso
 - Lumiukot etsivät reitin pelaajan luo ja heittävät kaaressa myös katoille
@@ -80,6 +83,7 @@ Kentän valinta ilmestyy valikkoon itsestään, kun kenttiä on vähintään kak
 
 - Jos peli kaatuu, ruudulle tulee virheen vaihe, tiedosto ja rivi.
 - Avaa peli osoitteessa, jonka lopussa on `#debug`, niin näet ruutunopeuden, tilan ja pelaajan paikan.
+  Silloin valikossa ovat kaikki kentät, ja `peli.openDoors()` avaa kirkon ovet heti.
   Pelin osat ovat silloin selaimen konsolissa nimellä `peli`, esimerkiksi `peli.game.giants = 3`.
 
 ## Testit ja muotoilu
@@ -100,6 +104,7 @@ npm run format
 
 ## Versiot
 
+- **v2.4.0** Kirkkosali: ovet torilta, kaapu-ukot, pikselipinnat, kynttilänvalo ja kaiku
 - **v2.3.0** Uusi kenttä: lähiön piha
 - **v2.2.0** Koodi jaettu selkeisiin osiin, tuki useille kentille, virheilmoitukset ja testit
 - **v2.1.1** Terävämpi kuva, kun selain rajoittaa ruutunopeutta

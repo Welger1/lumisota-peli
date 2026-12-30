@@ -5,11 +5,11 @@ import { byId, createElement } from './dom.js';
 
 const SENSITIVITY = 'lumisota-herkkyys';
 
-// levels: kaikki kentät, onStart: Pelaa-nappi, onLevel(level): kenttä vaihtui
-export function initMenu({ levels, onStart, onLevel }) {
+// onStart: Pelaa-nappi, onLevel(id): kenttä vaihtui
+export function initMenu({ onStart, onLevel }) {
   byId('play').onclick = onStart;
   initSensitivity();
-  initLevelPicker(levels, onLevel);
+  byId('level').onchange = () => onLevel(byId('level').value);
 }
 
 function initSensitivity() {
@@ -22,11 +22,11 @@ function initSensitivity() {
   };
 }
 
-function initLevelPicker(levels, onLevel) {
+// Kentät, jotka pelaaja on löytänyt
+export function setLevelChoices(levels, currentId) {
   const picker = byId('level');
-  const options = levels.map((level) => new Option(level.name, level.id));
-  picker.replaceChildren(...options);
-  picker.onchange = () => onLevel(levels.find((level) => level.id === picker.value));
+  picker.replaceChildren(...levels.map((level) => new Option(level.name, level.id)));
+  picker.value = currentId;
 }
 
 export function showMenu({ title, lead, button, stats = [], keepHud = false }) {

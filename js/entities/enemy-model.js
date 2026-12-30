@@ -16,6 +16,14 @@ const snow = new THREE.MeshLambertMaterial({
 });
 const dark = new THREE.MeshLambertMaterial({ color: 0x20263a });
 const carrot = new THREE.MeshLambertMaterial({ color: 0xff7a1f, emissive: 0x802d00 });
+const gold = paint(0xe8b64c, 0.35);
+const wax = paint(0xf4ead2, 0.3);
+const flame = new THREE.MeshBasicMaterial({ color: 0xffc860, fog: false });
+const robeCloth = {
+  normal: paint(0x6b4a33, 0.16),
+  fast: paint(0x7d2f34, 0.2),
+  big: paint(0x3d2f57, 0.2),
+};
 const shadow = new THREE.MeshBasicMaterial({
   color: 0x24345c,
   transparent: true,
@@ -58,12 +66,25 @@ export function createEnemyModel(kind, number) {
   addBox(body, wool, 0, 1.17, 0, 0.76, 0.16, 0.76);
   addBox(body, carrot, 0, 1.45, -0.46, 0.12, 0.12, 0.34);
   for (const side of [-1, 1]) addBox(body, dark, side * 0.16, 1.58, -0.34, 0.1, 0.12, 0.04);
-  HATS[kind](body, wool);
+
+  // Kaksi asua samassa mallissa. Kenttä valitsee, kumpi näytetään.
+  const hat = new THREE.Group();
+  const robe = new THREE.Group();
+  HATS[kind](hat, wool);
+  addRobe(robe, robeCloth[kind]);
+  body.add(hat, robe);
 
   const throwArm = new THREE.Group();
   throwArm.position.set(0.46, 1, 0);
   addBox(throwArm, dark, 0.06, 0, -0.32, 0.12, 0.12, 0.6);
-  if (kind !== 'fast') addBox(throwArm, snow, 0.06, 0.05, -0.66, 0.26, 0.26, 0.26);
+  const handBall = new THREE.Group();
+  const handCandle = new THREE.Group();
+  if (kind !== 'fast') {
+    addBox(handBall, snow, 0.06, 0.05, -0.66, 0.26, 0.26, 0.26);
+    addBox(handCandle, wax, 0.06, 0.12, -0.66, 0.14, 0.42, 0.14);
+    addBox(handCandle, flame, 0.06, 0.42, -0.66, 0.09, 0.16, 0.09);
+  }
+  throwArm.add(handBall, handCandle);
 
   const leftArm = new THREE.Group();
   leftArm.position.set(-0.46, 1, 0);
@@ -72,7 +93,33 @@ export function createEnemyModel(kind, number) {
   body.add(throwArm, leftArm);
   const groundShadow = new THREE.Mesh(shadowShape, shadow);
   root.add(body, groundShadow);
-  return { root, body, throwArm, groundShadow };
+  return { root, body, throwArm, groundShadow, hat, robe, handBall, handCandle };
+}
+
+// Kaapu, kultainen vyö ja huppu, joka jättää kasvot näkyviin
+function addRobe(robe, cloth) {
+  addBox(robe, cloth, 0, 0.38, 0, 1.08, 0.6, 1.08);
+  addBox(robe, cloth, 0, 0.86, 0, 0.92, 0.5, 0.92);
+  addBox(robe, cloth, 0, 1.18, 0, 0.86, 0.2, 0.86);
+  addBox(robe, gold, 0, 0.68, 0, 0.98, 0.09, 0.98);
+  addBox(robe, gold, 0.14, 0.45, -0.52, 0.08, 0.4, 0.08);
+  addBox(robe, cloth, 0, 1.5, 0.3, 0.84, 0.72, 0.24);
+  addBox(robe, cloth, 0, 1.84, 0.02, 0.84, 0.14, 0.76);
+  for (const side of [-1, 1]) {
+    addBox(robe, cloth, side * 0.38, 1.5, 0.04, 0.1, 0.62, 0.7);
+    addBox(robe, cloth, side * 0.52, 1.02, -0.12, 0.22, 0.24, 0.44);
+  }
+}
+
+// style on 'monk' kirkossa ja muuten 'villager'. Joka toinen kaapu-ukko heittää kynttilöitä.
+export function dressEnemy(enemy, style) {
+  const { hat, robe, handBall, handCandle } = enemy.model;
+  const isMonk = style === 'monk';
+  enemy.throwsCandles = isMonk && enemy.kind === 'normal' && enemy.number % 2 === 0;
+  hat.visible = !isMonk;
+  robe.visible = isMonk;
+  handBall.visible = !enemy.throwsCandles;
+  handCandle.visible = enemy.throwsCandles;
 }
 
 // Siirtää mallin ja osumalaatikot lumiukon nykyiseen paikkaan

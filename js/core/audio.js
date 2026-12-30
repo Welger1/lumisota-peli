@@ -6,6 +6,8 @@ let ctx = null;
 let master = null;
 let noise = null;
 let isMuted = false;
+let echo = null;
+let echoAmount = 0;
 
 // Selain sallii äänen vasta, kun pelaaja on painanut nappia
 export function initAudio() {
@@ -25,6 +27,30 @@ function createContext() {
   noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const samples = noise.getChannelData(0);
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  createEcho();
+}
+
+// Ison salin kaiku: hiipuva kohina toimii huoneen jälkikaikuna
+function createEcho() {
+  const seconds = 2.8;
+  const room = ctx.createConvolver();
+  const response = ctx.createBuffer(2, ctx.sampleRate * seconds, ctx.sampleRate);
+  for (let channel = 0; channel < 2; channel++) {
+    const data = response.getChannelData(channel);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
+    }
+  }
+  room.buffer = response;
+  echo = ctx.createGain();
+  echo.gain.value = echoAmount;
+  master.connect(room).connect(echo).connect(ctx.destination);
+}
+
+// 0 = ulkona, 1 = voimakas kaiku
+export function setEcho(amount) {
+  echoAmount = amount;
+  if (echo) echo.gain.value = amount;
 }
 
 export function toggleMute() {
@@ -127,6 +153,28 @@ export const sound = {
     [392, 523, 659].forEach((note, i) => {
       setTimeout(() => tone(note, note, 0.25, 0.3, 'triangle'), i * 130);
     });
+  },
+  doors() {
+    hiss(180, 90, 1.4, 0.7);
+    tone(70, 48, 1.3, 0.4, 'sawtooth');
+  },
+  // Kirkonkello: useita säveliä, joista matalimmat soivat pisimpään
+  bell() {
+    const strike = 146;
+    hiss(2400, 900, 0.08, 0.5);
+    for (const [ratio, volume, seconds] of [
+      [0.5, 0.5, 7],
+      [1, 0.55, 5.5],
+      [1.19, 0.3, 4.2],
+      [1.5, 0.22, 3.2],
+      [2, 0.32, 2.8],
+      [2.52, 0.16, 1.7],
+      [3.01, 0.12, 1.1],
+      [4.1, 0.08, 0.7],
+    ]) {
+      const pitch = strike * ratio;
+      tone(pitch, pitch * 0.997, seconds, volume * 0.6);
+    }
   },
   tick: () => tone(660, 640, 0.1, 0.3, 'triangle'),
   waveDone: () => tone(990, 980, 0.3, 0.35, 'triangle'),

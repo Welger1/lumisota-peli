@@ -23,6 +23,17 @@ export const senaatintori = {
   halfSize: 36, // lumiukkojen liikkumisalue keskipisteestä metreinä
   edge: 39.5, // näin kauas pelaaja pääsee
   playerStart: { x: 0, y: 0, z: 27 },
+  // Kirkon ovet pylväikön takana
+  exit: {
+    to: 'kirkko',
+    afterWave: 3,
+    news: 'Kirkon ovet aukesivat',
+    x: 0,
+    y: 4.4,
+    z: -27.3,
+    width: 2,
+    height: 3.8,
+  },
   spawns: [
     { x: -26, z: 13 },
     { x: 26, z: 12 },

@@ -3,25 +3,26 @@ import { toggleMute } from './core/audio.js';
 import { hasFailed, reportError, trace, watchErrors } from './core/errors.js';
 import { input, initInput } from './core/input.js';
 import { clamp } from './core/math.js';
-import { enemies, initEnemies, showMenuCast } from './entities/enemies.js';
+import { initDoors, openDoors } from './entities/doors.js';
+import { enemies, initEnemies } from './entities/enemies.js';
 import { initParticles } from './entities/particles.js';
 import { initPickups, pickups } from './entities/pickups.js';
 import { player } from './entities/player.js';
 import { initSnowballs } from './entities/snowballs.js';
 import { initWarnings } from './entities/warnings.js';
 import { initWeaponModel } from './entities/weapon-model.js';
-import { loadLevel } from './game/load-level.js';
-import { finish, pause, start } from './game/round.js';
+import { finish, pause } from './game/round.js';
 import { game, isActive } from './game/state.js';
+import { initTravel, openLevel, play } from './game/travel.js';
 import { updateGame } from './game/update.js';
-import { levels } from './levels/index.js';
+import { findLevel, levels } from './levels/index.js';
 import { initRope } from './render/rope.js';
 import { createStage } from './render/stage.js';
 import { updateView } from './render/view.js';
 import { initDebugPanel, updateDebugPanel } from './ui/debug-panel.js';
 import { byId } from './ui/dom.js';
 import { hud } from './ui/hud.js';
-import { initMenu, showMenu, showNote } from './ui/menu.js';
+import { initMenu, showNote } from './ui/menu.js';
 
 const LONGEST_STEP = 0.05; // pitkän katkon jälkeen peli ei hyppää eteenpäin
 const canvas = byId('game');
@@ -46,8 +47,8 @@ function tryCreateStage() {
 function startGame() {
   initEntities();
   initControls();
+  initTravel(stage);
   openLevel(levels[0]);
-  stage.warmUp();
   initDebugPanel({
     game,
     player,
@@ -56,7 +57,8 @@ function startGame() {
     pickups,
     stage,
     updateGame,
-    start,
+    start: play,
+    openDoors,
     pause,
     finish,
   });
@@ -76,14 +78,15 @@ function initEntities() {
   initWarnings(scene);
   initWeaponModel(camera);
   initRope(scene);
+  initDoors(scene);
 }
 
 function initControls() {
-  initMenu({ levels, onStart: start, onLevel: openLevel });
+  initMenu({ onStart: play, onLevel: (id) => openLevel(findLevel(id)) });
   initInput(canvas, {
     isActive,
     onPause: pause,
-    onStart: start,
+    onStart: play,
     onMute: () => showNote(toggleMute() ? 'Äänet pois' : ''),
     onUnlockedMode() {
       showNote('Selain ei lukinnut hiirtä. Käänny siirtämällä hiiri ruudun reunaan.');
@@ -98,13 +101,6 @@ function initControls() {
   if (matchMedia('(hover: none) and (pointer: coarse)').matches) {
     showNote('Peli tarvitsee näppäimistön ja hiiren. Avaa se tietokoneella.');
   }
-}
-
-function openLevel(level) {
-  loadLevel(level, stage);
-  game.status = 'menu';
-  showMenuCast();
-  showMenu({ title: 'Lumisota', lead: level.intro, button: 'Pelaa' });
 }
 
 let lastFrame = 0;

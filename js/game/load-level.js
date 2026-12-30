@@ -1,6 +1,9 @@
 // Vaihtaa kentän: rakentaa sen datan, törmäykset, reittikartan ja piirrettävät mallit.
 import { buildNav } from '../core/nav.js';
+import { setEcho } from '../core/audio.js';
 import { setSolids } from '../core/physics.js';
+import { placeDoors } from '../entities/doors.js';
+import { dressEnemies } from '../entities/enemies.js';
 import { setLevel } from '../levels/active.js';
 import { LevelKit } from '../levels/kit.js';
 import { createWorld } from '../render/world.js';
@@ -19,5 +22,8 @@ export function loadLevel(level, stage) {
 
   world = createWorld(level.theme, kit);
   stage.setWorld(world);
+  dressEnemies(level.enemyStyle);
+  setEcho(level.echo ?? 0);
+  placeDoors();
   clearField();
 }

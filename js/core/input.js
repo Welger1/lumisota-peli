@@ -147,6 +147,8 @@ function onLockChange() {
   }
 }
 
+export const isMouseReady = () => isLocked || isUnlockedMode;
+
 export function unlockMouse() {
   if (document.pointerLockElement) document.exitPointerLock();
 }

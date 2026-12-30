@@ -13,9 +13,12 @@ import { updateSnowballs } from '../entities/snowballs.js';
 import { updateWarnings } from '../entities/warnings.js';
 import { isWeaponReady, pullTrigger, updateWeapon } from '../entities/weapon.js';
 import { hud } from '../ui/hud.js';
+import { updateDoors } from '../entities/doors.js';
+import { level } from '../levels/active.js';
 import { launchBall, onEnemyHit, onPickup, onPlayerHit, onSplash } from './combat.js';
 import { finish, finishWave, startNextWave } from './round.js';
 import { game, isActive } from './state.js';
+import { travelTo } from './travel.js';
 
 const playerBox = { x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0 };
 const ballEvents = { enemyHit: onEnemyHit, playerHit: onPlayerHit, splash: onSplash };
@@ -65,6 +68,8 @@ function updatePlay(dt) {
   if (game.status !== 'play') return;
   trace.step = 'aallot';
   updateWave();
+  trace.step = 'ovet';
+  if (updateDoors(dt) && game.status === 'play') travelTo(level.exit.to);
 }
 
 // Kello seisoo aaltojen välissä

@@ -10,6 +10,7 @@ const COUNT = 48;
 const balls = Array.from({ length: COUNT }, () => ({
   active: false,
   isMine: false, // pelaajan heittämä
+  look: 'snow', // 'snow' tai 'candle'. Kynttilä sammuu osuessaan.
   x: 0,
   y: 0,
   z: 0,
@@ -22,11 +23,21 @@ const balls = Array.from({ length: COUNT }, () => ({
   life: 0,
 }));
 let pool;
+let candlePool;
+let flamePool;
 let next = 0;
 
 export function initSnowballs(scene) {
   pool = new InstancePool(new THREE.IcosahedronGeometry(1, 1), snowMaterial(), COUNT);
-  scene.add(pool.mesh);
+  const wax = new THREE.MeshLambertMaterial({ color: 0xf4ead2, emissive: 0x9a7a4a });
+  const fire = new THREE.MeshBasicMaterial({ color: 0xffb84a, fog: false });
+  candlePool = new InstancePool(new THREE.BoxGeometry(0.9, 2.8, 0.9), wax, COUNT);
+  flamePool = new InstancePool(
+    new THREE.BoxGeometry(0.7, 1.4, 0.7).translate(0, 2.1, 0),
+    fire,
+    COUNT,
+  );
+  scene.add(pool.mesh, candlePool.mesh, flamePool.mesh);
 }
 
 export function clearSnowballs() {
@@ -34,7 +45,7 @@ export function clearSnowballs() {
 }
 
 export function throwBall(settings) {
-  Object.assign(balls[next], settings, { active: true, life: CFG.ball.life });
+  Object.assign(balls[next], { look: 'snow' }, settings, { active: true, life: CFG.ball.life });
   next = (next + 1) % COUNT;
 }
 
@@ -44,10 +55,20 @@ export function throwBall(settings) {
 export function updateSnowballs(dt, targets, playerBox, on) {
   balls.forEach((ball, i) => {
     if (ball.active) moveBall(ball, dt, targets, playerBox, on);
-    if (ball.active) pool.place(i, ball.x, ball.y, ball.z, ball.radius);
-    else pool.hide(i);
+    draw(ball, i);
   });
-  pool.commit();
+  for (const p of [pool, candlePool, flamePool]) p.commit();
+}
+
+function draw(ball, i) {
+  const isCandle = ball.look === 'candle';
+  const { x, y, z, radius } = ball;
+  if (ball.active && !isCandle) pool.place(i, x, y, z, radius);
+  else pool.hide(i);
+  for (const candle of [candlePool, flamePool]) {
+    if (ball.active && isCandle) candle.place(i, x, y, z, radius);
+    else candle.hide(i);
+  }
 }
 
 function moveBall(ball, dt, targets, playerBox, on) {
