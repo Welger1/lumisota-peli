@@ -2,7 +2,7 @@
 
 Selaimessa pelattava ensimmäisen persoonan lumisota talvisella torilla. Hajota lumiukot aalto kerrallaan, liiku katoille tarttumakoukulla ja ammu lumipalloja lingolla.
 
-*A browser-based first-person snowball game set in a wintry, box-style Helsinki. Built with Three.js and plain JavaScript modules, with no build step.*
+_A browser-based first-person snowball game set in a wintry, box-style Helsinki. Built with Three.js and plain JavaScript modules, with no build step._
 
 ![Pelinäkymä: lumilinko, kolme lumiukkotyyppiä ja tuomiokirkko](kuvat/peli.jpg)
 
@@ -22,16 +22,16 @@ Avaa sitten selaimessa <http://localhost:8000>.
 
 ## Ohjaus
 
-| Näppäin | Toiminto |
-|---|---|
-| W A S D | Liiku |
-| Hiiren vasen | Ammu lumilingolla |
+| Näppäin            | Toiminto                      |
+| ------------------ | ----------------------------- |
+| W A S D            | Liiku                         |
+| Hiiren vasen       | Ammu lumilingolla             |
 | Hiiren oikea tai E | Pidä pohjassa: tarttumakoukku |
-| Q | Ammu jättilumipallo |
-| Välilyönti | Hyppää |
-| Shift | Juokse |
-| Esc | Tauko |
-| M | Äänet päälle tai pois |
+| Q                  | Ammu jättilumipallo           |
+| Välilyönti         | Hyppää                        |
+| Shift              | Juokse                        |
+| Esc                | Tauko                         |
+| M                  | Äänet päälle tai pois         |
 
 ## Ominaisuudet
 
@@ -44,21 +44,48 @@ Avaa sitten selaimessa <http://localhost:8000>.
 
 ## Koodin rakenne
 
-| Tiedosto | Tehtävä |
-|---|---|
-| `js/config.js` | Kaikki säädöt: nopeudet, aallot, ase ja vaikeus |
-| `js/main.js` | Pääsilmukka, pelin tilat ja säännöt |
-| `js/world.js` | Kenttä, valot ja lumisade |
-| `js/physics.js` | Törmäykset ja säteet |
-| `js/player.js` | Liikkuminen ja tarttumakoukku |
-| `js/weapon.js` | Lumilingon malli ja animaatio |
-| `js/enemies.js` | Lumiukkojen tyypit ja tekoäly |
-| `js/nav.js` | Reitinhaku ruudukossa |
-| `js/effects.js` | Lumipallot, lumipöly ja varoitusrenkaat |
-| `js/pickups.js` | Kerättävät esineet |
-| `js/input.js` | Näppäimistö ja hiiri |
-| `js/audio.js` | Äänet |
-| `js/ui.js` | Valikko ja pelin aikainen näyttö |
+```
+js/
+├── main.js        käynnistys ja pääsilmukka
+├── config.js      kaikki säädöt: nopeudet, aallot, ase ja vaikeus
+├── core/          törmäykset, reitinhaku, ohjaus, äänet ja virheiden näyttö
+├── levels/        kentät ja niiden rakennuspalikat
+├── entities/      pelaaja, koukku, lumilinko, lumiukot, lumipallot ja esineet
+├── game/          kierroksen kulku, pisteet ja säännöt
+├── render/        kamera, taivas, kentän piirto ja kuvan tarkkuus
+└── ui/            valikko, pelin aikainen näyttö ja kehittäjän tiedot
+tests/             automaattiset testit
+```
+
+### Uusi kenttä
+
+1. Kopioi `js/levels/senaatintori.js` uudelle nimelle ja muuta tunnus, nimi, paikat ja `build`-funktio.
+   Valmiita osia, kuten taloja, lamppuja ja lumivalleja, on tiedostossa `js/levels/pieces.js`.
+2. Lisää kenttä luetteloon tiedostossa `js/levels/index.js`.
+3. Aja `npm test`. Testit tarkistavat esimerkiksi, että lumiukot pääsevät pelaajan luo.
+
+Kentän valinta ilmestyy valikkoon itsestään, kun kenttiä on vähintään kaksi.
+
+### Uusi lumiukkotyyppi
+
+1. Lisää tyyppi tiedoston `js/config.js` kohtiin `enemies` ja `wave.counts`.
+2. Anna sille villapaidan väri ja päähine tiedostossa `js/entities/enemy-model.js`.
+3. Lisää sen hyppyvauhti kohtaan `HOP_SPEED` tiedostossa `js/entities/enemy-ai.js`.
+
+## Vianetsintä
+
+- Jos peli kaatuu, ruudulle tulee virheen vaihe, tiedosto ja rivi.
+- Avaa peli osoitteessa, jonka lopussa on `#debug`, niin näet ruutunopeuden, tilan ja pelaajan paikan.
+  Pelin osat ovat silloin selaimen konsolissa nimellä `peli`, esimerkiksi `peli.game.giants = 3`.
+
+## Testit ja muotoilu
+
+Tarvitset [Node.js](https://nodejs.org):n version 22 tai uudemman. Peli itse ei tarvitse sitä.
+
+```bash
+npm test
+npm run format
+```
 
 ## Suorituskyky
 
@@ -69,6 +96,7 @@ Avaa sitten selaimessa <http://localhost:8000>.
 
 ## Versiot
 
+- **v2.2.0** Koodi jaettu selkeisiin osiin, tuki useille kentille, virheilmoitukset ja testit
 - **v2.1.1** Terävämpi kuva, kun selain rajoittaa ruutunopeutta
 - **v2.1** Lumilinko
 - **v2.0** Aallot, uudet lumiukot, kerättävät esineet ja kombot
