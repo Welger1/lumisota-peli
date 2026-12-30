@@ -10,7 +10,7 @@ export function createWorld(theme, kit) {
     createGround(theme.ground),
     createBlocks(kit.blocks),
     createLamps(kit.lamps),
-    createGlows(kit.glows),
+    createGlows(kit.glows, theme.glowStrength),
     ...createLights(theme),
     snowfall,
   );
@@ -71,9 +71,10 @@ function createBoxes(boxes, material) {
 }
 
 // Lamppujen valoläikät ovat kuvia maassa, koska oikeat valot hidastaisivat peliä
-function createGlows(glows) {
+function createGlows(glows, strength) {
   const material = new THREE.MeshBasicMaterial({
     map: createGlowTexture(),
+    opacity: strength,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,

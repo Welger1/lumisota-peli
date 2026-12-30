@@ -15,6 +15,10 @@ import { winterDusk } from './themes.js';
 export const senaatintori = {
   id: 'senaatintori',
   name: 'Talvinen tori',
+  intro:
+    'Lumiukot ovat vallanneet torin. Hajota ne aalto kerrallaan ja ansaitse lisäaikaa. ' +
+    'Hae katoilta glögiä ja jättipalloja.',
+  bestScoreKey: 'lumisota-ennatys-2',
   theme: winterDusk,
   halfSize: 36, // lumiukkojen liikkumisalue keskipisteestä metreinä
   edge: 39.5, // näin kauas pelaaja pääsee

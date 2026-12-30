@@ -6,7 +6,8 @@ const FLOOR_HEIGHT = 2.7;
 const LIT_SHARE = 0.62;
 
 // Näennäisesti satunnainen mutta aina sama luku 0..1, jotta samat ikkunat palavat joka kerta
-const steadyRandom = (a, b, c) => Math.abs(Math.sin(a * 12.9 + b * 78.2 + c * 37.7) * 43758.5) % 1;
+export const steadyRandom = (a, b, c) =>
+  Math.abs(Math.sin(a * 12.9 + b * 78.2 + c * 37.7) * 43758.5) % 1;
 
 // Talo. facing kertoo, mille sivulle ikkunat tulevat: 'n', 's', 'e' tai 'w'.
 export function house(kit, x, z, w, d, h, color, facing) {
@@ -29,7 +30,7 @@ export function house(kit, x, z, w, d, h, color, facing) {
   }
 }
 
-function houseWindow(kit, x, y, z, isAlongX) {
+export function houseWindow(kit, x, y, z, isAlongX) {
   const isLit = steadyRandom(x, z, y) < LIT_SHARE;
   const [frameW, frameD] = isAlongX ? [1.45, 0.1] : [0.1, 1.45];
   const [glassW, glassD] = isAlongX ? [1.05, 0.2] : [0.2, 1.05];

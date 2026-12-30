@@ -60,13 +60,6 @@ function startGame() {
     pause,
     finish,
   });
-  showMenu({
-    title: 'Lumisota',
-    lead:
-      'Lumiukot ovat vallanneet torin. Hajota ne aalto kerrallaan ja ansaitse lisäaikaa. ' +
-      'Hae katoilta glögiä ja jättipalloja.',
-    button: 'Pelaa',
-  });
   requestAnimationFrame((now) => {
     lastFrame = now;
     onFrame(now);
@@ -109,7 +102,9 @@ function initControls() {
 
 function openLevel(level) {
   loadLevel(level, stage);
+  game.status = 'menu';
   showMenuCast();
+  showMenu({ title: 'Lumisota', lead: level.intro, button: 'Pelaa' });
 }
 
 let lastFrame = 0;

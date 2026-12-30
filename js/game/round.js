@@ -11,11 +11,10 @@ import { player, resetPlayer } from '../entities/player.js';
 import { clearSnowballs } from '../entities/snowballs.js';
 import { clearWarnings } from '../entities/warnings.js';
 import { resetWeapon } from '../entities/weapon.js';
+import { level } from '../levels/active.js';
 import { hud } from '../ui/hud.js';
 import { hideMenu, showMenu } from '../ui/menu.js';
 import { game, isActive, resetGame } from './state.js';
-
-const BEST_SCORE = 'lumisota-ennatys-2';
 
 // Tyhjentää kentän kaikesta, mikä jäi edellisestä kierroksesta
 export function clearField() {
@@ -63,9 +62,9 @@ export function finish(isFrozen) {
   unlockMouse();
   sound.end();
 
-  const oldBest = store.getNumber(BEST_SCORE, 0);
+  const oldBest = store.getNumber(level.bestScoreKey, 0);
   const isRecord = game.score > oldBest;
-  if (isRecord) store.set(BEST_SCORE, game.score);
+  if (isRecord) store.set(level.bestScoreKey, game.score);
   showMenu({
     title: isFrozen ? 'Jäädyit!' : 'Aika loppui',
     lead: endMessage(isRecord, isFrozen),

@@ -7,5 +7,16 @@ export const winterDusk = {
   ground: 0xdfe8fa,
   ambient: { sky: 0x9db8f2, ground: 0x8794bd, strength: 2.1 },
   sun: { color: 0xffb48a, strength: 2.6, x: -34, y: 40, z: 52 },
+  glowStrength: 1, // lamppujen valoläikät
   snowflakes: 1400,
+};
+
+export const frostyMorning = {
+  sky: { horizon: [1.0, 0.86, 0.7], middle: [0.66, 0.82, 0.95], top: [0.27, 0.5, 0.8] },
+  fog: { color: 0xf0dcc8, near: 60, far: 190 },
+  ground: 0xf3f6ff,
+  ambient: { sky: 0xb9d6ff, ground: 0xa9b4d6, strength: 2.0 },
+  sun: { color: 0xffdca8, strength: 3.0, x: 46, y: 38, z: 34 },
+  glowStrength: 0.25,
+  snowflakes: 500,
 };

@@ -20,7 +20,7 @@ for (const level of levels) {
     buildNav(halfSize, start.x, start.z);
 
     await t.test('kaikki tiedot ovat mukana', () => {
-      for (const key of ['id', 'name', 'theme', 'menuCamera', 'menuCast'])
+      for (const key of ['id', 'name', 'intro', 'bestScoreKey', 'theme', 'menuCamera', 'menuCast'])
         assert.ok(level[key], key);
     });
 

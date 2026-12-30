@@ -6,6 +6,8 @@ _A browser-based first-person snowball game set in a wintry, box-style Helsinki.
 
 ![Pelinäkymä: lumilinko, kolme lumiukkotyyppiä ja tuomiokirkko](kuvat/peli.jpg)
 
+![Toinen kenttä: lähiön piha pakkasaamuna](kuvat/lahio.jpg)
+
 **[Pelaa selaimessa: lumisota.netlify.app](https://lumisota.netlify.app)** (tarvitset tietokoneen, näppäimistön ja hiiren)
 
 ## Pelaaminen omalla koneella
@@ -35,6 +37,7 @@ Avaa sitten selaimessa <http://localhost:8000>.
 
 ## Ominaisuudet
 
+- Kaksi kenttää: talvinen tori ja lähiön piha. Kummallakin on oma ennätyksensä.
 - Vaikeutuvat aallot, joiden voittamisesta saa lisäaikaa
 - Kolme lumiukkotyyppiä: tavallinen, nopea ja iso
 - Lumiukot etsivät reitin pelaajan luo ja heittävät kaaressa myös katoille
@@ -59,8 +62,9 @@ tests/             automaattiset testit
 
 ### Uusi kenttä
 
-1. Kopioi `js/levels/senaatintori.js` uudelle nimelle ja muuta tunnus, nimi, paikat ja `build`-funktio.
-   Valmiita osia, kuten taloja, lamppuja ja lumivalleja, on tiedostossa `js/levels/pieces.js`.
+1. Kopioi `js/levels/lahio.js` uudelle nimelle ja muuta tunnus, nimi, paikat ja `build`-funktio.
+   Valmiita osia, kuten taloja, lamppuja ja lumivalleja, on tiedostoissa
+   `js/levels/pieces.js` ja `js/levels/suburb-pieces.js`.
 2. Lisää kenttä luetteloon tiedostossa `js/levels/index.js`.
 3. Aja `npm test`. Testit tarkistavat esimerkiksi, että lumiukot pääsevät pelaajan luo.
 
@@ -96,6 +100,7 @@ npm run format
 
 ## Versiot
 
+- **v2.3.0** Uusi kenttä: lähiön piha
 - **v2.2.0** Koodi jaettu selkeisiin osiin, tuki useille kentille, virheilmoitukset ja testit
 - **v2.1.1** Terävämpi kuva, kun selain rajoittaa ruutunopeutta
 - **v2.1** Lumilinko
