@@ -1,0 +1,3 @@
+# Peli on tavallisia tiedostoja, joten käännösvaihetta ei tarvita.
+[build]
+  publish = "."
