@@ -183,15 +183,18 @@ let fov = 0;
 function setFov(want, dt) { const f = fov ? fov + (want - fov) * Math.min(1, dt * 6) : want; if (Math.abs(f - fov) > 0.02) { fov = f; camera.fov = f; camera.updateProjectionMatrix(); } }
 
 // ---- Tarkkuus sopeutuu koneen tehoon ----
-const quality = { ratio: Math.min(devicePixelRatio || 1, 1.75), sum: 0, n: 0 };
+const quality = { ratio: Math.min(devicePixelRatio || 1, 1.75), sum: 0, n: 0, before: 0, old: 0, done: false };
 function resize() {
   renderer.setPixelRatio(quality.ratio); renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); world.snow.material.uniforms.size.value = innerHeight * quality.ratio;
 }
 function adapt(raw) {
-  if (raw > 0.25 || document.hidden) return; quality.sum += raw; if (++quality.n < 50) return;
+  if (quality.done || raw > 0.25 || document.hidden) return; quality.sum += raw; if (++quality.n < 50) return;
   const avg = quality.sum / quality.n; quality.sum = quality.n = 0;
-  if (avg > 1 / 48 && quality.ratio > 0.6) { quality.ratio = Math.max(0.6, quality.ratio * 0.8); resize(); }
+  // Jos pienempi tarkkuus ei nopeuttanut, hidastaja on selain eikä näytönohjain: palautetaan terävä kuva
+  if (quality.before && avg > quality.before * 0.9) { quality.ratio = quality.old; quality.done = true; resize(); return; }
+  quality.before = 0;
+  if (avg > 1 / 48 && quality.ratio > 0.6) { quality.before = avg; quality.old = quality.ratio; quality.ratio = Math.max(0.6, quality.ratio * 0.8); resize(); }
 }
 
 let prev = 0;
@@ -230,4 +233,4 @@ ui.menu({ title: 'Lumisota', lead: 'Lumiukot ovat vallanneet torin. Hajota ne aa
 if (matchMedia('(hover:none) and (pointer:coarse)').matches) ui.note('Peli tarvitsee näppäimistön ja hiiren. Avaa se tietokoneella.');
 requestAnimationFrame(t => { prev = t; frame(t); });
 
-export const debug = { launch, view, trigger, updateWeapon, pickups, startWave, remaining, finish, pause, scene, camera, game, player, input, enemies, renderer, quality, update, start };
+export const debug = { adapt, launch, view, trigger, updateWeapon, pickups, startWave, remaining, finish, pause, scene, camera, game, player, input, enemies, renderer, quality, update, start };

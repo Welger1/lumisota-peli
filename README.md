@@ -6,9 +6,11 @@ Selaimessa pelattava ensimmäisen persoonan lumisota talvisella torilla. Hajota 
 
 ![Pelinäkymä: lumilinko, kolme lumiukkotyyppiä ja tuomiokirkko](kuvat/peli.jpg)
 
+**[Pelaa selaimessa: lumisota.netlify.app](https://lumisota.netlify.app)** (tarvitset tietokoneen, näppäimistön ja hiiren)
+
 ## Pelaaminen omalla koneella
 
-Peli tarvitsee näppäimistön ja hiiren. Se käyttää JavaScript-moduuleja, joten avaa se paikallisen palvelimen kautta. Pelkkä `index.html`-tiedoston kaksoisnapsautus ei riitä.
+Peli käyttää JavaScript-moduuleja, joten avaa se paikallisen palvelimen kautta. Pelkkä `index.html`-tiedoston kaksoisnapsautus ei riitä.
 
 ```bash
 git clone https://github.com/Welger1/lumisota-peli.git
@@ -67,6 +69,7 @@ Avaa sitten selaimessa <http://localhost:8000>.
 
 ## Versiot
 
+- **v2.1.1** Terävämpi kuva, kun selain rajoittaa ruutunopeutta
 - **v2.1** Lumilinko
 - **v2.0** Aallot, uudet lumiukot, kerättävät esineet ja kombot
 - **v1.0** Perusversio
