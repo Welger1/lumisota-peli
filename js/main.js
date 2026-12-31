@@ -20,9 +20,9 @@ import { initWeaponModel } from './entities/weapon-model.js';
 import { skipCutscene } from './game/cutscene.js';
 import { finish, pause } from './game/round.js';
 import { game, isActive } from './game/state.js';
-import { initTravel, openLevel, play, travelTo } from './game/travel.js';
+import { unlockLevels } from './game/story.js';
+import { choose, initTravel, openStory, play, restartStory, travelTo } from './game/travel.js';
 import { updateGame } from './game/update.js';
-import { findLevel, levels } from './levels/index.js';
 import { initRope } from './render/rope.js';
 import { createStage } from './render/stage.js';
 import { updateView } from './render/view.js';
@@ -55,7 +55,7 @@ function startGame() {
   initEntities();
   initControls();
   initTravel(stage);
-  openLevel(levels[0]);
+  openStory();
   initDebugPanel({
     game,
     player,
@@ -73,6 +73,8 @@ function startGame() {
     hangingItems,
     selectWeapon,
     unlockBow,
+    unlockLevels,
+    choose,
     pause,
     finish,
   });
@@ -99,7 +101,7 @@ function initEntities() {
 }
 
 function initControls() {
-  initMenu({ onStart: play, onLevel: (id) => openLevel(findLevel(id)) });
+  initMenu({ onStart: play, onLevel: choose, onRestart: restartStory });
   initInput(canvas, {
     isActive,
     onPause: pause,

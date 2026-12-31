@@ -1,6 +1,6 @@
 # Lumisota Helsinki
 
-Selaimessa pelattava ensimmäisen persoonan lumisota talvisella torilla. Hajota lumiukot aalto kerrallaan, liiku katoille tarttumakoukulla ja ammu lumipalloja lingolla.
+Selaimessa pelattava ensimmäisen persoonan lumisota. Taistele lähiöstä kirkkoon, hajota lumiukot aalto kerrallaan, liiku katoille tarttumakoukulla ja kukista kellarissa nukkuva Kalma.
 
 _A browser-based first-person snowball game set in a wintry, box-style Helsinki. Built with Three.js and plain JavaScript modules, with no build step._
 
@@ -41,8 +41,13 @@ Avaa sitten selaimessa <http://localhost:8000>.
 
 ## Ominaisuudet
 
-- Neljä kenttää: talvinen tori, lähiön piha, kirkkosali ja jäätynyt krypta. Jokaisella on oma ennätyksensä.
-- Kirkkosali löytyy torilta: tuomiokirkon ovet aukeavat, kun kolme aaltoa on voitettu
+- Seikkailu, jossa on neljä kenttää:
+  1. **Lähiön piha:** kolme aaltoa, sitten portti kirkon pihalle aukeaa
+  2. **Kirkon piha:** kolme aaltoa, sitten kirkon ovet aukeavat
+  3. **Kirkkosali:** kolme aaltoa, sitten kellarin avain ilmestyy urkuparvelle
+  4. **Jäätynyt krypta:** pomotaistelu Kalmaa vastaan. Palkintona on uusi ase.
+- Eteneminen tallentuu, joten uusi yritys alkaa kentästä, johon pääsit
+- Läpäisyn jälkeen kaikki kentät voi valita vapaasti. Vapaassa pelissä aallot jatkuvat loputtomiin, ja jokaisella kentällä on oma ennätyksensä.
 - Kattokruunut voi ampua alas ketjusta lumiukkojen päälle
 - Alttarin takana on lukittu luukku. Avain odottaa jossain korkealla.
 - Kellarissa on pomotaistelu, jolla on esittelyklippi, oma elämäpalkki ja kolme vaihetta
@@ -83,12 +88,12 @@ Tarkat ohjeet ja äänten nimet ovat tiedostossa [sounds/README.md](sounds/READM
 2. Lisää kenttä luetteloon tiedostossa `js/levels/index.js`.
 3. Aja `npm test`. Testit tarkistavat esimerkiksi, että lumiukot pääsevät pelaajan luo.
 
-Kentän valinta ilmestyy valikkoon itsestään, kun kenttiä on vähintään kaksi.
+Kentät pelataan luettelon järjestyksessä. Lisää kentän tietoihin `exit`, joka vie seuraavaan kenttään.
 
 ### Uusi lumiukkotyyppi
 
 1. Lisää tyyppi tiedoston `js/config.js` kohtiin `enemies` ja `wave.counts`.
-2. Anna sille villapaidan väri ja päähine tiedostossa `js/entities/enemy-model.js` sekä kaapu ja
+2. Anna sille vaatteet ja päähine tiedostossa `js/entities/villager-model.js` sekä kaapu ja
    zombiasu tiedostoissa `monk-model.js` ja `zombie-model.js`.
 3. Lisää sen hyppyvauhti kohtaan `HOP_SPEED` tiedostossa `js/entities/enemy-ai.js`.
 
@@ -118,6 +123,7 @@ npm run format
 
 ## Versiot
 
+- **v2.7.0** Seikkailu alusta loppuun: kentät järjestyksessä, tallentuva eteneminen, lähiön portti, voittoruutu ja pyöristetyt villapaitaukot
 - **v2.6.0** Pyöristetyt kaapu-ukot ja zombit, yksityiskohtaisempi Kalma, taistelumusiikki ja uudet äänet
 - **v2.5.0** Jäätynyt krypta, pomotaistelu, jääpuikkojousi, putoavat kattokruunut ja omien äänten tuki
 - **v2.4.0** Kirkkosali: ovet torilta, kaapu-ukot, pikselipinnat, kynttilänvalo ja kaiku

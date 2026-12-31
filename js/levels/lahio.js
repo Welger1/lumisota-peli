@@ -13,6 +13,7 @@ import {
   snowyCar,
   spruce,
   waterTower,
+  yardGate,
 } from './suburb-pieces.js';
 import { frostyMorning } from './themes.js';
 
@@ -25,17 +26,31 @@ const RINK = { x: 17, z: -5, w: 26, d: 16 };
 const HILL_STEPS = 10;
 const HILL_TOP = HILL_STEPS * 0.4;
 
+const GATE = { x: 5, z: -35.4 }; // z on muurin etupinta
+
 export const lahio = {
   id: 'lahio',
   name: 'Lähiön piha',
   intro:
-    'Lumiukot ovat vallanneet pihan. Valtaa takaisin pulkkamäki ja kaukalo. ' +
+    'Lumiukot ovat vallanneet pihan. Voita kolme aaltoa, niin portti kirkon pihalle aukeaa. ' +
     'Parvekkeille ja katoille pääset koukulla.',
   bestScoreKey: 'lumisota-ennatys-lahio',
   theme: frostyMorning,
   halfSize: 40,
   edge: 46,
   playerStart: { x: 0, y: 0, z: 29 },
+  // Portti kerrostalojen välissä
+  exit: {
+    to: 'senaatintori',
+    afterWave: 3,
+    news: 'Portti aukesi',
+    goal: 'Mene portista kirkon pihalle',
+    x: GATE.x,
+    y: 0,
+    z: GATE.z + 0.15,
+    width: 3.4,
+    height: 3.6,
+  },
   spawns: [
     { x: -20, z: -20 }, // pulkkamäki
     { x: 3, z: -26 },
@@ -72,6 +87,7 @@ export const lahio = {
 
   build(kit) {
     buildings(kit);
+    yardGate(kit, GATE);
     sleddingHill(kit);
     snowCastle(kit);
     iceRink(kit);

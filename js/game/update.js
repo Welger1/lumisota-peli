@@ -35,9 +35,9 @@ import {
   onSplash,
 } from './combat.js';
 import { updateCutscene } from './cutscene.js';
-import { finish, finishWave, startNextWave } from './round.js';
+import { finish, finishWave, showWave, startNextWave } from './round.js';
 import { game, isActive } from './state.js';
-import { travelTo } from './travel.js';
+import { leaveLevel } from './travel.js';
 
 const playerBox = { x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0 };
 const ballEvents = {
@@ -76,7 +76,8 @@ function updateCountdown(dt) {
 function updatePlay(dt) {
   game.clock += dt;
   trace.step = 'kello';
-  if (!level.boss) updateClock(dt); // pomotaistelussa ei ole kelloa
+  const hasWaves = !level.boss && !game.isCleared;
+  if (hasWaves) updateClock(dt); // pomotaistelussa ja voitetussa kentässä ei ole kelloa
   trace.step = 'pelaaja';
   updatePlayer(dt);
   trace.step = 'lumiukot';
@@ -102,10 +103,10 @@ function updatePlay(dt) {
   updateParticles(dt, player.x, playerBox.y1, player.z);
   if (game.status !== 'play') return;
   trace.step = 'aallot';
-  if (!level.boss) updateWave();
+  if (hasWaves) updateWave();
   if (game.status !== 'play') return;
   trace.step = 'ovet';
-  if (updateDoors(dt) || updateHatch(dt, game.clock)) travelTo(level.exit.to);
+  if (updateDoors(dt) || updateHatch(dt, game.clock)) leaveLevel();
 }
 
 // Kello seisoo aaltojen välissä
@@ -160,7 +161,7 @@ function movePlayerBox() {
 
 function updateWave() {
   const left = remainingCount();
-  hud.wave(Math.max(1, game.wave), left);
+  showWave(left);
   if (left === 0 && game.restTime <= 0) finishWave();
   if (game.timeLeft <= 0) finish(false);
 }

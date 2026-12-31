@@ -44,13 +44,18 @@ export const hud = {
   score: (points) => setText('score', points),
   countdown: (text) => setText('count', text),
 
-  wave(number, left) {
+  // total on tarinan kentän aaltojen määrä tai null, jos aallot eivät lopu
+  wave(number, left, total = null) {
     if (number === null) {
       setText('wave', '');
       return;
     }
-    setText('wave', left > 0 ? `Aalto ${number}, jäljellä ${left}` : `Aalto ${number}`);
+    const name = total ? `Aalto ${number}/${total}` : `Aalto ${number}`;
+    setText('wave', left > 0 ? `${name}, jäljellä ${left}` : name);
   },
+
+  // Ohje, joka näkyy aaltolaskurin paikalla, kun aallot on voitettu
+  goal: (text) => setText('wave', text),
 
   // share = jäljellä oleva osuus komboajasta, 0..1
   combo(multiplier, share) {

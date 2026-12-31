@@ -1,23 +1,32 @@
-// Kentän vaihtaminen: valikosta, ovista ja uuden yrityksen alussa.
+// Kentän vaihtaminen: tarina, vapaa valinta valikosta, ovet ja uuden yrityksen alku.
+import { CFG } from '../config.js';
 import { sound } from '../core/audio.js';
 import { playMusic, prepareMusic, stopMusic } from '../core/music.js';
 import { isMouseReady } from '../core/input.js';
-import { store } from '../core/store.js';
 import { showMenuCast } from '../entities/enemies.js';
 import { player } from '../entities/player.js';
 import { level } from '../levels/active.js';
 import { findLevel, levels } from '../levels/index.js';
 import { byId } from '../ui/dom.js';
 import { hud } from '../ui/hud.js';
-import { setLevelChoices, showMenu } from '../ui/menu.js';
+import { setLevelChoices, setStages, showMenu } from '../ui/menu.js';
 import { loadLevel } from './load-level.js';
 import { startBossIntro } from './cutscene.js';
-import { pause, start } from './round.js';
+import { pause, showVictory, start } from './round.js';
 import { game } from './state.js';
+import {
+  isCompleted,
+  resetStory,
+  saveProgress,
+  storyLevel,
+  storyPosition,
+  storyScore,
+} from './story.js';
 
 const FADE_TIME = 700; // sama kuin style.css:n #fade
 const ARRIVAL_REST = 4;
-const LEAST_TIME = 45; // uudessa kentässä on aina vähintään näin paljon aikaa
+const LEAST_TIME = 45; // vapaassa pelissä uudessa kentässä on vähintään näin paljon aikaa
+const STORY = { id: 'tarina', name: 'Seikkailu alusta loppuun' };
 
 let stage = null;
 
@@ -25,61 +34,123 @@ export function initTravel(gameStage) {
   stage = gameStage;
 }
 
-const unlockKey = (id) => `lumisota-loytyi-${id}`;
-const isDebugging = () => location.hash === '#debug';
-const isFound = ({ id, isSecret }) =>
-  !isSecret || isDebugging() || store.getNumber(unlockKey(id), 0) === 1;
+// Kentän saa valita vapaasti, kun peli on läpäisty
+const canChoose = () => isCompleted() || location.hash === '#debug';
 
 function enter(next) {
   loadLevel(next, stage);
   stage.warmUp();
-  setLevelChoices(levels.filter(isFound), level.id);
+  updateMenuChoices();
   prepareMusic(level.id);
   if (level.boss)
     stopMusic(); // pomon musiikki alkaa esittelyklipistä
   else playMusic(level.id);
 }
 
-// Näyttää kentän alkuvalikossa
+function updateMenuChoices() {
+  setLevelChoices(canChoose() ? [STORY, ...levels] : [], game.isStory ? STORY.id : level.id);
+  setStages(levels, game.isStory ? storyPosition() : null, isCompleted());
+}
+
+// Valikosta valittiin tarina tai yksittäinen kenttä
+export function choose(id) {
+  if (id === STORY.id) openStory();
+  else openLevel(findLevel(id));
+}
+
+export function openStory() {
+  Object.assign(game, { isStory: true, startScore: storyScore() });
+  const position = storyPosition();
+  openMenu(storyLevel(), position > 0 ? 'Jatka seikkailua' : 'Aloita seikkailu');
+}
+
+export function restartStory() {
+  resetStory();
+  openStory();
+}
+
+// Vapaa peli: aallot jatkuvat niin kauan kuin aikaa ja sydämiä riittää
 export function openLevel(next) {
+  Object.assign(game, { isStory: false, startScore: 0 });
+  openMenu(next, 'Pelaa');
+}
+
+function openMenu(next, button) {
   enter(next);
   game.status = 'menu';
   showMenuCast();
-  showMenu({ title: 'Lumisota', lead: next.intro, button: 'Pelaa' });
+  showMenu({ title: 'Lumisota', lead: next.intro, button });
 }
 
-// Pelaa-nappi. Uusi yritys alkaa kentästä, josta edellinen kierros alkoi.
+// Pelaa-nappi. Tarinassa uusi yritys alkaa samasta kentästä ja vapaassa pelissä
+// kentästä, josta kierros alkoi.
 export function play() {
   const isElsewhere = game.status === 'over' && game.homeLevel !== level;
   if (isElsewhere) enter(game.homeLevel);
   start();
 }
 
-// Pelaaja astui ovesta: ruutu himmenee, kenttä vaihtuu ja kierros jatkuu
-export function travelTo(id) {
-  game.status = 'travel';
-  byId('fade').classList.add('on');
-  setTimeout(() => arrive(findLevel(id)), FADE_TIME);
+// Pelaaja astui ovesta tai luukusta
+export function leaveLevel() {
+  if (level.exit.isEnding) fadeTo(celebrate);
+  else travelTo(level.exit.to);
 }
 
+export function travelTo(id) {
+  fadeTo(() => arrive(findLevel(id)));
+}
+
+function fadeTo(action) {
+  game.status = 'travel';
+  byId('fade').classList.add('on');
+  setTimeout(() => {
+    action();
+    byId('fade').classList.remove('on');
+  }, FADE_TIME);
+}
+
+// Kenttä vaihtuu ja kierros jatkuu. Uusi kenttä palauttaa elämät.
 function arrive(next) {
-  store.set(unlockKey(next.id), 1);
+  if (game.isStory) saveProgress(next, game.score);
   enter(next);
-  hud.hearts(player.hearts); // uuden kentän löytäminen palauttaa elämät
+  hud.hearts(player.hearts);
+  hud.key(false);
   game.status = 'play';
-  game.wave = game.wavesWon;
+  game.isCleared = false;
   game.restTime = ARRIVAL_REST;
-  game.timeLeft = Math.max(game.timeLeft, LEAST_TIME);
-  if (!next.boss) {
-    hud.wave(game.wave + 1, 0);
-    hud.banner(next.name, next.arrival ?? next.intro);
-  }
+  if (game.isStory) beginStoryLevel(next);
+  else continueRound();
   if (next.hasBell) sound.bell();
-  byId('fade').classList.remove('on');
   if (next.boss) {
     startBossIntro();
     return;
   }
+  hud.time(game.timeLeft);
+  hud.wave(game.wave + 1, 0, game.isStory ? next.exit.afterWave : null);
+  hud.banner(next.name, next.arrival ?? next.intro);
   // Pelaaja saattoi painaa Esc-näppäintä tai vaihtaa ikkunaa siirtymän aikana
   if (!isMouseReady() || document.hidden) pause();
+}
+
+function beginStoryLevel(next) {
+  game.homeLevel = next;
+  game.startScore = game.score;
+  game.wave = 0;
+  game.wavesWon = 0;
+  game.wavesBefore = 0;
+  game.timeLeft = CFG.round.seconds;
+}
+
+function continueRound() {
+  game.wave = game.wavesWon;
+  game.wavesBefore = game.wavesWon;
+  game.timeLeft = Math.max(game.timeLeft, LEAST_TIME);
+}
+
+// Peli on läpäisty: takaisin ulos, ja valikosta voi nyt valita minkä tahansa kentän
+function celebrate() {
+  enter(findLevel(level.exit.to));
+  if (game.isStory) setStages(levels, levels.length, true);
+  showVictory();
+  if (game.isStory) Object.assign(game, { homeLevel: levels[0], startScore: 0 });
 }

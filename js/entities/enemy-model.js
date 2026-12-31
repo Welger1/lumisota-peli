@@ -1,23 +1,10 @@
 // Lumiukon ulkonäkö ja asento. Tekoäly on tiedostossa enemy-ai.js.
 import * as THREE from 'three';
 import { CFG } from '../config.js';
-import { addBox, paint } from '../core/shapes.js';
 import { createMonk } from './monk-model.js';
+import { createVillager } from './villager-model.js';
 import { createZombie } from './zombie-model.js';
 
-const SWEATERS = {
-  normal: [0xe0483e, 0x2f7fd6, 0xf2a93b, 0x8b4fc4],
-  fast: [0x35c48d],
-  big: [0x3a4157],
-};
-
-const snow = new THREE.MeshLambertMaterial({
-  color: 0xf6f9ff,
-  emissive: 0x7f93c4,
-  emissiveIntensity: 0.25,
-});
-const dark = new THREE.MeshLambertMaterial({ color: 0x20263a });
-const carrot = new THREE.MeshLambertMaterial({ color: 0xff7a1f, emissive: 0x802d00 });
 const shadow = new THREE.MeshBasicMaterial({
   color: 0x24345c,
   transparent: true,
@@ -25,27 +12,6 @@ const shadow = new THREE.MeshBasicMaterial({
   depthWrite: false,
 });
 const shadowShape = new THREE.CircleGeometry(0.62, 16).rotateX(-Math.PI / 2);
-
-// Päähineet erottavat tyypit toisistaan jo kaukaa. Uusi tyyppi tarvitsee tähän oman funktionsa.
-const HATS = {
-  normal(body, wool) {
-    addBox(body, dark, 0, 1.79, 0, 0.8, 0.08, 0.8);
-    addBox(body, wool, 0, 1.98, 0, 0.5, 0.32, 0.5);
-  },
-  fast(body, wool) {
-    addBox(body, wool, 0, 1.82, 0, 0.7, 0.2, 0.7);
-    addBox(body, wool, 0, 2, 0.1, 0.4, 0.2, 0.4);
-    addBox(body, snow, 0, 2.15, 0.2, 0.22, 0.2, 0.22);
-  },
-  big(body) {
-    for (const side of [-1, 1]) {
-      const eyebrow = addBox(body, dark, side * 0.17, 1.7, -0.35, 0.22, 0.06, 0.05);
-      eyebrow.rotation.z = side * 0.4;
-    }
-    addBox(body, carrot, 0, 1.82, 0, 0.5, 0.14, 0.5);
-    addBox(body, carrot, 0, 1.98, 0, 0.3, 0.2, 0.3);
-  },
-};
 
 export function createEnemyModel(kind, number) {
   const root = new THREE.Group();
@@ -71,30 +37,6 @@ export function createEnemyModel(kind, number) {
   const groundShadow = new THREE.Mesh(shadowShape, shadow);
   root.add(body, groundShadow);
   return { root, body, throwArm, groundShadow, looks };
-}
-
-// Torin ja pihan laatikkomainen lumiukko
-function createVillager(kind, number) {
-  const colors = SWEATERS[kind];
-  const wool = paint(colors[number % colors.length], 0.25);
-  const body = new THREE.Group();
-  const arm = new THREE.Group();
-  const left = new THREE.Group();
-  const ball = new THREE.Group();
-
-  // Alapallo, villapaita, pää, kaulahuivi, nenä ja silmät
-  addBox(body, snow, 0, 0.3, 0, 1, 0.6, 1);
-  addBox(body, wool, 0, 0.85, 0, 0.84, 0.55, 0.84);
-  addBox(body, snow, 0, 1.45, 0, 0.66, 0.6, 0.66);
-  addBox(body, wool, 0, 1.17, 0, 0.76, 0.16, 0.76);
-  addBox(body, carrot, 0, 1.45, -0.46, 0.12, 0.12, 0.34);
-  for (const side of [-1, 1]) addBox(body, dark, side * 0.16, 1.58, -0.34, 0.1, 0.12, 0.04);
-  HATS[kind](body, wool);
-
-  addBox(arm, dark, 0.06, 0, -0.32, 0.12, 0.12, 0.6);
-  addBox(left, dark, -0.06, -0.05, -0.22, 0.12, 0.12, 0.5);
-  if (kind !== 'fast') addBox(ball, snow, 0.06, 0.05, -0.66, 0.26, 0.26, 0.26);
-  return { body, arm, left, ball, candle: new THREE.Group() };
 }
 
 // style on 'monk' kirkossa, 'frost' kellarissa ja muuten 'villager'.

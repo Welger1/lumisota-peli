@@ -1,5 +1,5 @@
 // Kentän ovet toiseen kenttään. Ne aukeavat, kun riittävän monta aaltoa on voitettu.
-// Kentän tiedoissa: exit: { to, afterWave, news, x, y, z, width, height }
+// Kentän tiedoissa: exit: { to, afterWave, news, goal, x, y, z, width, height }
 import * as THREE from 'three';
 import { sound } from '../core/audio.js';
 import { addBox, cube, paint } from '../core/shapes.js';
@@ -64,18 +64,12 @@ export function closeDoors() {
   pose();
 }
 
+// Palauttaa true, jos ovet eivät olleet vielä auki
 export function openDoors() {
-  if (!doorOf() || isOpen) return;
+  if (!doorOf() || isOpen) return false;
   isOpen = true;
   sound.doors();
-}
-
-// Palauttaa ilmoituksen, jos tämän aallon voittaminen avasi ovet
-export function openDoorsAfter(wave) {
-  const exit = doorOf();
-  if (!exit?.afterWave || isOpen || wave < exit.afterWave) return null;
-  openDoors();
-  return exit.news;
+  return true;
 }
 
 function pose() {

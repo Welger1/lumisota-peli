@@ -35,7 +35,6 @@ const PILLARS = [
 export const kellari = {
   id: 'kellari',
   name: 'Jäätynyt krypta',
-  isSecret: true,
   intro:
     'Kirkon alla nukkuu Kalma, kellarin routakuningas. Lyö, kun sydän paljastuu, ' +
     'ja pudota katosta jääpuikot sen niskaan.',
@@ -70,9 +69,11 @@ export const kellari = {
     { kind: 'icicle', x: -6, y: 11.5, z: 6, radius: 1.9, ceiling: 28 },
     { kind: 'icicle', x: 6, y: 11.5, z: 6, radius: 1.9, ceiling: 28 },
   ],
-  // Ovi takaisin torille aukeaa, kun pomo on voitettu ja arkku tyhjä
+  // Ovi ulos aukeaa, kun pomo on voitettu ja arkku tyhjä. Siitä peli päättyy voittoon.
   exit: {
     to: 'senaatintori',
+    isEnding: true,
+    goal: 'Poistu kellarista',
     x: 0,
     y: 0,
     z: 28.2,

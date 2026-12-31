@@ -435,7 +435,7 @@ select {
 #weapons {
   position: absolute;
   right: 24px;
-  bottom: 24px;
+  bottom: 84px; /* julkaisupalvelun merkki on oikeassa alakulmassa */
   display: flex;
   gap: 6px;
 }
@@ -526,4 +526,56 @@ select {
     600 clamp(18px, 2.4vw, 30px) Rubik,
     sans-serif;
   text-shadow: 0 2px 0 #0b1322;
+}
+
+/* Tarinan eteneminen valikossa */
+#stages {
+  list-style: none;
+  counter-reset: stage;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+#stages li {
+  counter-increment: stage;
+  padding: 6px 12px;
+  background: #16233fcc;
+  color: #ffffffa6;
+  font-size: 15px;
+}
+#stages li::before {
+  content: counter(stage) '. ';
+}
+#stages .done {
+  color: var(--snow);
+}
+#stages .done::after {
+  content: ' ✓';
+}
+#stages .now {
+  background: var(--snow);
+  color: var(--night);
+}
+#actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#restart {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  background: #16233fcc;
+  color: var(--snow);
+  font:
+    600 16px Rubik,
+    sans-serif;
+  cursor: pointer;
+}
+#restart[hidden],
+#keys[hidden],
+#stages[hidden] {
+  display: none;
 }

@@ -1,4 +1,4 @@
-// Kenttä: talvinen tori, tuomiokirkko, raitiovaunu ja tiilitorni.
+// Kenttä: kirkon piha, tuomiokirkko, raitiovaunu ja tiilitorni.
 // Pohjoinen on miinus-z eli kirkko on pelaajan edessä.
 import { COLORS as C } from './kit.js';
 import {
@@ -14,10 +14,12 @@ import { winterDusk } from './themes.js';
 
 export const senaatintori = {
   id: 'senaatintori',
-  name: 'Talvinen tori',
+  name: 'Kirkon piha',
   intro:
-    'Lumiukot ovat vallanneet torin. Hajota ne aalto kerrallaan ja ansaitse lisäaikaa. ' +
+    'Lumiukot vartioivat kirkkoa. Voita kolme aaltoa, niin ovet aukeavat. ' +
     'Hae katoilta glögiä ja jättipalloja.',
+  arrival: 'Voita kolme aaltoa, niin kirkon ovet aukeavat',
+  extraWaves: 2, // tarinassa aallot ovat näin paljon vaikeampia kuin ensimmäisessä kentässä
   bestScoreKey: 'lumisota-ennatys-2',
   theme: winterDusk,
   halfSize: 36, // lumiukkojen liikkumisalue keskipisteestä metreinä
@@ -28,6 +30,7 @@ export const senaatintori = {
     to: 'kirkko',
     afterWave: 3,
     news: 'Kirkon ovet aukesivat',
+    goal: 'Mene kirkkoon',
     x: 0,
     y: 4.4,
     z: -27.3,

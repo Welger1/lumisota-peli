@@ -258,3 +258,37 @@ export function waterTower(kit, x, z) {
   kit.decor(x, y + 1.1, z, 20.2, 0.7, 20.2, C.blue);
   kit.snowCap(x, y + 3, z, 19.6, 19.6);
 }
+
+// Tiiliportti kerrostalojen välissä. Puuovet tulevat tiedostosta doors.js.
+export function yardGate(kit, { x, z }) {
+  const brick = 0xa8573f;
+  const middle = z - 0.5;
+  for (const side of [-1, 1]) {
+    // Matala muuri taloihin asti ja lyhtypylväs
+    kit.box(x + side * 4.1, 0, middle, 1.8, 3, 0.9, brick);
+    kit.snowCap(x + side * 4.1, 3, middle, 1.8, 0.9);
+    kit.box(x + side * 2.45, 0, middle, 1.5, 4.8, 1.1, brick);
+    kit.decor(x + side * 2.45, 0, middle, 1.7, 0.5, 1.3, C.stone);
+    kit.decor(x + side * 2.45, 4.3, middle, 1.7, 0.3, 1.3, C.stone);
+    kit.box(x + side * 2.45, 4.8, middle, 1.1, 0.7, 0.9, brick);
+    kit.snowCap(x + side * 2.45, 5.5, middle, 1.1, 0.9);
+    kit.decor(x + side * 2.45, 3, z + 0.18, 0.16, 0.16, 0.5, C.dark);
+    kit.lamp(x + side * 2.45, 2.4, z + 0.4, 0.34, 0.5, 0.34);
+    kit.glow(x + side * 2.45, 0.05, z + 1.6, 5);
+  }
+  // Palkki, kyltti ja harjakatto
+  kit.box(x, 3.75, middle, 3.4, 1.05, 0.9, C.stone);
+  kit.decor(x, 3.95, z + 0.02, 2.5, 0.66, 0.14, C.wood);
+  kit.lamp(x, 4.06, z + 0.06, 0.12, 0.46, 0.1, 0xffd071);
+  kit.lamp(x, 4.32, z + 0.06, 0.34, 0.1, 0.1, 0xffd071);
+  for (let i = 0; i < 3; i++) {
+    kit.decor(x, 4.8 + i * 0.4, middle, 3.8 - i * 1.2, 0.4, 1.2, C.wood);
+    kit.snowTop(x, 5.2 + i * 0.4, middle, 3.9 - i * 1.2, 1.3, 0.12);
+  }
+  // Avoimesta portista näkyy lämmin valo
+  kit.box(x, 0, z - 0.75, 3.4, 3.75, 0.4, C.dark);
+  kit.lamp(x, 0, z - 0.52, 3.2, 3.7, 0.08, 0xffc070);
+  for (let i = 0; i < 6; i++) {
+    kit.decor(x + (i % 2 ? 0.4 : -0.4), 0, z + 2 + i * 2.1, 1.1, 0.05, 1.5, 0xc9d6ec);
+  }
+}

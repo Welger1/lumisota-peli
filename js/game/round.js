@@ -7,10 +7,10 @@ import { clamp } from '../core/math.js';
 import { store } from '../core/store.js';
 import { boss, resetBoss } from '../entities/boss/boss.js';
 import { hideChest } from '../entities/chest.js';
-import { closeDoors, openDoorsAfter } from '../entities/doors.js';
+import { closeDoors, openDoors } from '../entities/doors.js';
 import { clearEnemies, remainingCount, startWave } from '../entities/enemies.js';
 import { finishWaveForHanging, resetHanging } from '../entities/hanging.js';
-import { resetHatch } from '../entities/hatch.js';
+import { resetHatch, revealKey } from '../entities/hatch.js';
 import { clearParticles } from '../entities/particles.js';
 import { resetPickups } from '../entities/pickups.js';
 import { player, resetPlayer } from '../entities/player.js';
@@ -22,6 +22,7 @@ import { hud } from '../ui/hud.js';
 import { hideMenu, showMenu } from '../ui/menu.js';
 import { startBossIntro } from './cutscene.js';
 import { game, isActive, resetGame } from './state.js';
+import { storyBest } from './story.js';
 
 // Tyhjentää kentän kaikesta, mikä jäi edellisestä kierroksesta
 export function clearField() {
@@ -59,6 +60,7 @@ function startRound() {
   game.homeLevel = level;
   closeDoors();
   hud.reset(game, player.hearts);
+  showWave(0);
   hideMenu();
   if (level.boss) startBossIntro();
 }
@@ -74,29 +76,54 @@ export function pause() {
 }
 
 export function finish(isFrozen) {
+  endRound();
+  if (level.boss) sound.laugh();
+  else sound.end();
+  const best = game.isStory ? null : saveBest();
+  showMenu({
+    title: isFrozen ? 'Jäädyit!' : 'Aika loppui',
+    lead: endMessage(best?.isNew, isFrozen),
+    button: game.isStory ? 'Yritä uudelleen' : 'Uusi yritys',
+    stats: [
+      ['Pisteet', game.score],
+      level.boss ? ['Kalman voimat', `${bossStrength()} %`] : ['Aalto', waveLabel(game.wave)],
+      ...roundStats(),
+      ...(best ? [['Ennätys', best.score]] : []),
+    ],
+  });
+}
+
+function endRound() {
   game.status = 'over';
   quietMusic(true);
   releaseAll();
   unlockMouse();
-  if (level.boss) sound.laugh();
-  else sound.end();
+}
 
-  const { bestScoreKey } = game.homeLevel;
-  const oldBest = store.getNumber(bestScoreKey, 0);
-  const isRecord = game.score > oldBest;
-  if (isRecord) store.set(bestScoreKey, game.score);
+// Kalma on voitettu ja pelaaja pääsi ulos kellarista
+export function showVictory() {
+  endRound();
+  sound.chest();
+  const best = game.isStory ? storyBest() : saveBest().score;
   showMenu({
-    title: isFrozen ? 'Jäädyit!' : 'Aika loppui',
-    lead: endMessage(isRecord, isFrozen),
-    button: 'Uusi yritys',
-    stats: [
-      ['Pisteet', game.score],
-      level.boss ? ['Kalman voimat', `${bossStrength()} %`] : ['Aalto', game.wave],
-      ['Hajotetut lumiukot', game.smashed],
-      ['Osumatarkkuus', `${accuracy()} %`],
-      ['Ennätys', Math.max(oldBest, game.score)],
-    ],
+    title: 'Voitit!',
+    lead: 'Kalma on kukistettu ja kaupunki on turvassa. Kaikki kentät ovat nyt valittavissa.',
+    button: 'Pelaa uudelleen',
+    stats: [['Pisteet', game.score], ...roundStats(), ['Ennätys', best]],
   });
+}
+
+const roundStats = () => [
+  ['Hajotetut lumiukot', game.smashed],
+  ['Osumatarkkuus', `${accuracy()} %`],
+];
+
+function saveBest() {
+  const { bestScoreKey } = game.homeLevel;
+  const old = store.getNumber(bestScoreKey, 0);
+  const isNew = game.score > old;
+  if (isNew) store.set(bestScoreKey, game.score);
+  return { isNew, score: Math.max(old, game.score) };
 }
 
 const bossStrength = () => Math.ceil((boss.health / CFG.boss.health) * 100);
@@ -110,11 +137,24 @@ function endMessage(isRecord, isFrozen) {
 
 const accuracy = () => (game.thrown ? Math.round((game.hits / game.thrown) * 100) : 0);
 
+// ---- Aallot ----
+
+// Tarinassa kentässä on tietty määrä aaltoja, vapaassa pelissä ne eivät lopu
+const lastWave = () => (game.isStory ? (level.exit?.afterWave ?? null) : null);
+const waveLabel = (wave) => (lastWave() ? `${wave}/${lastWave()}` : wave);
+
+// Myöhemmissä kentissä aallot ovat vaikeampia
+const difficulty = (wave) => wave + (game.isStory ? (level.extraWaves ?? 0) : 0);
+
+export function showWave(left) {
+  hud.wave(Math.max(1, game.wave), left, lastWave());
+}
+
 export function startNextWave() {
   game.wave += 1;
-  startWave(game.wave);
+  startWave(difficulty(game.wave));
   sound.wave();
-  hud.banner(`Aalto ${game.wave}`, waveMessage(game.wave));
+  hud.banner(`Aalto ${waveLabel(game.wave)}`, waveMessage(difficulty(game.wave)));
 }
 
 // Kertoo uudesta lumiukkotyypistä silloin, kun se tulee mukaan ensimmäisen kerran
@@ -127,13 +167,33 @@ function waveMessage(wave) {
 }
 
 export function finishWave() {
-  const bonus = CFG.wave.bonusSeconds(game.wave);
-  game.timeLeft = clamp(game.timeLeft + bonus, 0, CFG.round.maxSeconds);
-  game.restTime = CFG.wave.pause;
   game.wavesWon = game.wave;
   finishWaveForHanging();
   sound.waveDone();
-  const doorNews = openDoorsAfter(game.wave);
-  if (doorNews) hud.banner(doorNews, `Aalto voitettu, +${bonus} sekuntia`);
+  const exitNews = openExitAfter(game.wave - game.wavesBefore);
+  if (game.wave === lastWave()) {
+    clearLevel(exitNews);
+    return;
+  }
+  const bonus = CFG.wave.bonusSeconds(difficulty(game.wave));
+  game.timeLeft = clamp(game.timeLeft + bonus, 0, CFG.round.maxSeconds);
+  game.restTime = CFG.wave.pause;
+  if (exitNews) hud.banner(exitNews, `Aalto voitettu, +${bonus} sekuntia`);
   else hud.banner('Aalto voitettu', `+${bonus} sekuntia`);
+}
+
+// Palauttaa ilmoituksen, jos tämän aallon voittaminen avasi reitin seuraavaan kenttään
+function openExitAfter(wave) {
+  const { exit } = level;
+  if (!exit?.afterWave || wave < exit.afterWave) return null;
+  const isNew = exit.kind === 'hatch' ? revealKey() : openDoors();
+  return isNew ? exit.news : null;
+}
+
+// Tarinan kenttä on voitettu: kello pysähtyy, ja pelaaja saa kulkea rauhassa uloskäynnille
+function clearLevel(news) {
+  game.isCleared = true;
+  hud.time(null);
+  hud.goal(level.exit.goal);
+  hud.banner(news ?? 'Kenttä voitettu', level.exit.goal);
 }

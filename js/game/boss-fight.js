@@ -8,9 +8,11 @@ import { raiseChest, updateChest } from '../entities/chest.js';
 import { openDoors } from '../entities/doors.js';
 import { clearEnemies } from '../entities/enemies.js';
 import { selectWeapon, unlockBow } from '../entities/weapon.js';
+import { level } from '../levels/active.js';
 import { hud } from '../ui/hud.js';
 import { addPoints, onPlayerHit } from './combat.js';
 import { game } from './state.js';
+import { completeStory, unlockLevels } from './story.js';
 
 const SPLASH_DAMAGE = 9;
 const HINT_TIME = 14; // näin usein muistutetaan sydämestä, jos siihen ei osuta
@@ -95,5 +97,8 @@ function collectBow() {
   selectWeapon('bow');
   hud.ownsBow(true);
   hud.banner('Jääpuikkojousi', 'Lävistää kaikki rivissä olevat. Vaihda asetta: 1 ja 2');
+  hud.goal(level.exit.goal);
+  if (game.isStory) completeStory(game.score);
+  else unlockLevels();
   openDoors();
 }

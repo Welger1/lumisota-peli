@@ -34,13 +34,13 @@ const HATCH = { x: 0, y: CHOIR.height, z: -42 };
 export const kirkko = {
   id: 'kirkko',
   name: 'Kirkkosali',
-  isSecret: true, // tulee valikkoon vasta, kun pelaaja on löytänyt ovet
   intro:
     'Kaapu-ukot vartioivat kirkkoa ja heittelevät kynttilöitä. ' +
     'Heilahda koukulla kattokruunuihin, parville ja saarnatuoliin.',
   arrival: 'Elämäsi palautuivat. Kaapu-ukot heräävät!',
   hasBell: true,
   bestScoreKey: 'lumisota-ennatys-kirkko',
+  extraWaves: 3,
   theme: candlelit,
   enemyStyle: 'monk',
   echo: 0.55, // kaiun voimakkuus 0..1
@@ -87,7 +87,12 @@ export const kirkko = {
     width: 2.7,
     depth: 1.9,
     key: { x: 5.6, y: LOFT.y, z: 41 },
-    hint: 'Luukku on lukossa. Avain on urkuparvella.',
+    afterWave: 3,
+    news: 'Avain ilmestyi urkuparvelle',
+    goal: 'Hae avain urkuparvelta',
+    goalWithKey: 'Avaa luukku alttarin takana',
+    lockedHint: 'Voita kolme aaltoa, niin avain ilmestyy',
+    hint: 'Avain on urkuparvella',
   },
   menuCamera: {
     position: { x: 3, y: 5.5, z: 38, sway: 4 },

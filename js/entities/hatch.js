@@ -1,5 +1,6 @@
 // Lattialuukku toiseen kenttään ja sen avain.
-// Kentän tiedoissa: exit: { kind: 'hatch', to, x, y, z, width, depth, key: { x, y, z }, hint }
+// Kentän tiedoissa: exit: { kind: 'hatch', to, x, y, z, width, depth, key: { x, y, z },
+// lockedHint, hint, goalWithKey }
 import * as THREE from 'three';
 import { sound } from '../core/audio.js';
 import { addBox, cube, paint } from '../core/shapes.js';
@@ -16,6 +17,7 @@ const chains = new THREE.Group();
 const key = new THREE.Group();
 let keyBeam;
 let hatchBeam;
+let isKeyOut = false; // avain on ilmestynyt noudettavaksi
 let hasKey = false;
 let opened = 0;
 let isOpening = false;
@@ -78,13 +80,14 @@ function createBeam(color, height) {
 const isHatchLevel = () => level.exit?.kind === 'hatch';
 
 export function resetHatch() {
+  isKeyOut = false;
   hasKey = false;
   isOpening = false;
   opened = 0;
   hintTimer = 0;
   const isHere = isHatchLevel();
   root.visible = isHere;
-  key.visible = isHere;
+  key.visible = false;
   hud.key(false);
   if (!isHere) return;
   const { exit } = level;
@@ -105,28 +108,41 @@ function pose() {
   }
 }
 
+// Avain ilmestyy, kun aallot on voitettu. Palauttaa true, jos se ei ollut vielä esillä.
+export function revealKey() {
+  if (!isHatchLevel() || isKeyOut) return false;
+  isKeyOut = true;
+  key.visible = true;
+  sound.key();
+  return true;
+}
+
 // Palauttaa true, kun pelaaja astuu avoimeen luukkuun
 export function updateHatch(dt, time) {
   if (!isHatchLevel()) return false;
-  if (!hasKey) updateKey(time);
-  const { x, y, z, hint } = level.exit;
-  const isNear = Math.hypot(player.x - x, player.z - z) < 1.9 && Math.abs(player.y - y) < 1.2;
+  if (isKeyOut && !hasKey) updateKey(time);
+  const { x, y, z } = level.exit;
+  const distance = Math.hypot(player.x - x, player.z - z);
+  if (distance < 1.9 && Math.abs(player.y - y) < 1.2) tryToOpen();
   hintTimer -= dt;
-  if (isNear && !hasKey && hintTimer <= 0) {
-    hintTimer = HINT_INTERVAL;
-    sound.creak();
-    hud.banner('Lukossa', hint);
-  }
-  if (isNear && hasKey && !isOpening) {
-    isOpening = true;
-    sound.doors();
-    hud.key(false);
-  }
   if (isOpening && opened < 1) {
     opened = Math.min(1, opened + dt / OPENING_TIME);
     pose();
   }
-  return opened === 1 && Math.hypot(player.x - x, player.z - z) < 1.1 && player.y - y < 1;
+  return opened === 1 && distance < 1.1 && player.y - y < 1;
+}
+
+function tryToOpen() {
+  if (hasKey && !isOpening) {
+    isOpening = true;
+    sound.doors();
+    hud.key(false);
+  }
+  if (hasKey || hintTimer > 0) return;
+  hintTimer = HINT_INTERVAL;
+  sound.creak();
+  const { hint, lockedHint } = level.exit;
+  hud.banner('Luukku on lukossa', isKeyOut ? hint : lockedHint);
 }
 
 function updateKey(time) {
@@ -140,9 +156,11 @@ function updateKey(time) {
 
 export function takeKey() {
   if (!isHatchLevel() || hasKey) return;
+  isKeyOut = true;
   hasKey = true;
   key.visible = false;
   sound.key();
   hud.key(true);
+  hud.goal(level.exit.goalWithKey);
   hud.banner('Kellarin avain', 'Luukku on alttarin takana');
 }
