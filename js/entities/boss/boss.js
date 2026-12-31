@@ -328,7 +328,7 @@ function checkPhase() {
   if (phase === boss.phase) return;
   boss.phase = phase;
   enter('summon', 1.7);
-  sound.roar(1);
+  sound.laugh();
 }
 
 function die() {

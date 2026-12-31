@@ -1,5 +1,6 @@
 // Kentän vaihtaminen: valikosta, ovista ja uuden yrityksen alussa.
-import { playMusic, sound } from '../core/audio.js';
+import { sound } from '../core/audio.js';
+import { playMusic, prepareMusic, stopMusic } from '../core/music.js';
 import { isMouseReady } from '../core/input.js';
 import { store } from '../core/store.js';
 import { showMenuCast } from '../entities/enemies.js';
@@ -33,7 +34,10 @@ function enter(next) {
   loadLevel(next, stage);
   stage.warmUp();
   setLevelChoices(levels.filter(isFound), level.id);
-  playMusic(level.id);
+  prepareMusic(level.id);
+  if (level.boss)
+    stopMusic(); // pomon musiikki alkaa esittelyklipistä
+  else playMusic(level.id);
 }
 
 // Näyttää kentän alkuvalikossa

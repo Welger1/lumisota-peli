@@ -1,6 +1,8 @@
 // Pomon esittelyklippi. Jokaisella otoksella on kesto, kamera-ajo ja pomon asento.
 import * as THREE from 'three';
 import { sound } from '../core/audio.js';
+import { restartMusic } from '../core/music.js';
+import { level } from '../levels/active.js';
 import { isMouseReady } from '../core/input.js';
 import {
   actBoss,
@@ -66,7 +68,7 @@ const SHOTS = [
     cues: [
       { at: 0.05, run: () => shatter() },
       { at: 0.8, run: (shot) => roar(shot) },
-      { at: 1.1, run: () => hud.titleCard(BOSS_NAME, 'Kellarin routakuningas') },
+      { at: 1.1, run: () => showTitle() },
     ],
   },
 ];
@@ -102,7 +104,13 @@ function roar(shot) {
   shake = 1.2;
 }
 
+function showTitle() {
+  sound.title();
+  hud.titleCard(BOSS_NAME, 'Kellarin routakuningas');
+}
+
 export function startBossIntro() {
+  restartMusic(level.id);
   resetBoss();
   shots = SHOTS.map((shot) => ({ ...shot, cues: [...shot.cues] }));
   index = 0;
@@ -141,7 +149,10 @@ function endCutscene() {
 // Palauttaa true, jos klippi oli käynnissä
 export function skipCutscene() {
   if (game.status !== 'cutscene') return false;
-  if (total > SKIP_DELAY) endCutscene();
+  if (total > SKIP_DELAY) {
+    restartMusic(level.id, true);
+    endCutscene();
+  }
   return true;
 }
 

@@ -72,12 +72,8 @@ tests/             automaattiset testit
 
 ### Omat äänet ja musiikki
 
-1. Kopioi mp3- tai ogg-tiedosto kansioon `sounds/`.
-2. Lisää rivi tiedostoon `sounds/index.js`, esimerkiksi `bell: 'kello.mp3'`.
-   Äänten nimet ovat luettelossa samassa tiedostossa. Musiikin nimi on kentän tunnus.
-3. Lisää tekijä ja lisenssi tiedostoon `sounds/LAHTEET.md`.
-
-Lisää vain ääniä, joiden lisenssi sallii julkaisun, koska tämä repo on julkinen.
+Kopioi mp3-tiedosto kansioon `sounds/` ja lisää sille rivi tiedostoon `sounds/index.js`.
+Tarkat ohjeet ja äänten nimet ovat tiedostossa [sounds/README.md](sounds/README.md).
 
 ### Uusi kenttä
 
@@ -92,7 +88,8 @@ Kentän valinta ilmestyy valikkoon itsestään, kun kenttiä on vähintään kak
 ### Uusi lumiukkotyyppi
 
 1. Lisää tyyppi tiedoston `js/config.js` kohtiin `enemies` ja `wave.counts`.
-2. Anna sille villapaidan väri ja päähine tiedostossa `js/entities/enemy-model.js`.
+2. Anna sille villapaidan väri ja päähine tiedostossa `js/entities/enemy-model.js` sekä kaapu ja
+   zombiasu tiedostoissa `monk-model.js` ja `zombie-model.js`.
 3. Lisää sen hyppyvauhti kohtaan `HOP_SPEED` tiedostossa `js/entities/enemy-ai.js`.
 
 ## Vianetsintä
@@ -121,6 +118,7 @@ npm run format
 
 ## Versiot
 
+- **v2.6.0** Pyöristetyt kaapu-ukot ja zombit, yksityiskohtaisempi Kalma, taistelumusiikki ja uudet äänet
 - **v2.5.0** Jäätynyt krypta, pomotaistelu, jääpuikkojousi, putoavat kattokruunut ja omien äänten tuki
 - **v2.4.0** Kirkkosali: ovet torilta, kaapu-ukot, pikselipinnat, kynttilänvalo ja kaiku
 - **v2.3.0** Uusi kenttä: lähiön piha
@@ -135,3 +133,5 @@ npm run format
 Suunnittelun suunta, pelitestaus ja päätökset: [Welger1](https://github.com/Welger1). Koodi on kirjoitettu yhdessä Anthropicin Clauden kanssa.
 
 Pelin lisenssi on [MIT](LICENSE). Mukana on [Three.js](https://threejs.org) 0.187.0, jolla on oma [MIT-lisenssinsä](lib/LICENSE-three.txt).
+
+Äänten tekijät ovat tiedostossa [sounds/LAHTEET.md](sounds/LAHTEET.md).

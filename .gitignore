@@ -6,3 +6,7 @@ node_modules/
 .netlify/
 .env
 *.bundle
+
+# Alkuperäiset äänet pysyvät omalla koneella. Peliin tulevat lyhyet mp3-versiot.
+sounds/*.wav
+sounds/[0-9]*__*

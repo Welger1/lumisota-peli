@@ -1,23 +1,18 @@
-// Omat äänet ja musiikki.
+// Omat äänet ja musiikki. Ohjeet ja äänten nimet ovat tiedostossa sounds/README.md.
 //
-// 1. Kopioi äänitiedosto (mp3 tai ogg) tähän kansioon.
-// 2. Lisää rivi alle. Nimi vasemmalla on pelin ääni ja oikealla on tiedosto.
-// 3. Jos ääntä ei ole luettelossa, peli käyttää koodilla tehtyä ääntä.
-//
-// Voimakkuutta voi säätää näin: bell: { file: 'kello.mp3', volume: 0.6 }
+// Vasemmalla on pelin äänen nimi ja oikealla tiedoston koko nimi päätteineen.
+// volume säätää voimakkuutta: 1 on tavallinen, 0.5 hiljaisempi ja 1.5 kovempi.
 
 export const SOUND_FILES = {
-  // Pelaaja: step, jump, land, hook, hurt
-  // Aseet: launch, latch, bow, enemyThrow, hit, smash, boom
-  // Kierros: pick, wave, waveDone, tick, end, key, chest
-  // Kirkko ja kellari: doors, bell, creak, crash
-  // Pomo: heartbeat, roar, stomp, slam, iceBreak, bossHurt, bossDeath
-  //
-  // bell: 'kello.mp3',
+  bell: { file: 'kello.mp3', volume: 1.2 },
+  roar: { file: 'karjunta.mp3', volume: 1.2 },
+  laugh: { file: 'nauru.mp3', volume: 1.6 },
+  title: { file: 'nimikyltti.mp3', volume: 1 },
 };
 
+// Vasemmalla on kentän tunnus: senaatintori, lahio, kirkko tai kellari.
+// loopFrom on kohta sekunteina, josta kappale jatkuu loputtuaan.
 export const MUSIC_FILES = {
-  // Kentän tunnus: senaatintori, lahio, kirkko, kellari.
-  //
-  // kirkko: { file: 'kirkko.mp3', volume: 0.4 },
+  // Rummut alkavat kohdassa 10,4 s eli juuri, kun esittelyklippi loppuu
+  kellari: { file: 'taistelu.mp3', volume: 0.25, loopFrom: 10.4 },
 };

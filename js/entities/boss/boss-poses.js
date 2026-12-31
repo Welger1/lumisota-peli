@@ -141,10 +141,13 @@ export function poseBoss(model, name, { dt, time, speed = 6, stride = null }) {
 // Sydän sykkii, ja silmät muuttuvat punaisiksi, kun Kalma raivostuu
 export function glowBoss(model, { time, isExposed, isRaging, isAsleep }) {
   const beat = Math.max(0, Math.sin(time * (isRaging ? 9 : 5))) ** 3;
-  const size = (isExposed ? 1.25 : 1) + beat * 0.16;
-  model.heartMesh.scale.set(0.72 * size, 0.8 * size, 0.6 * size);
-  model.heart.color.set(isExposed ? 0xff8a6a : 0xe0283c).multiplyScalar(isAsleep ? 0.25 : 1);
-  model.light.intensity = isAsleep ? 0 : (isExposed ? 60 : 14) + beat * 16;
+  // Haavoittuva sydän työntyy kylkiluiden välistä esiin ja hehkuu kirkkaana
+  const size = (isExposed ? 1.45 : 1) + beat * 0.18;
+  const { heartMesh, heart, light } = model;
+  heartMesh.scale.set(0.8 * size, 0.88 * size, 0.7 * size);
+  heartMesh.position.z += ((isExposed ? -1.05 : -0.62) - heartMesh.position.z) * 0.15;
+  heart.color.set(isExposed ? 0xffb03a : 0xf02c42).multiplyScalar(isAsleep ? 0.25 : 1);
+  light.intensity = isAsleep ? 0 : (isExposed ? 30 : 9) + beat * 14;
   if (isAsleep) model.eyes.color.set(0x0c1a26);
   else model.eyes.color.set(isRaging ? 0xff5a3a : 0x7ff0ff);
 }

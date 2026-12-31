@@ -1,6 +1,7 @@
 // Pomotaistelun kulku: osumat, elämäpalkki, voitto ja palkinto.
 import { CFG } from '../config.js';
 import { sound } from '../core/audio.js';
+import { stopMusic } from '../core/music.js';
 import { boss, BOSS_NAME, damageBoss, isBossRaging, updateBoss } from '../entities/boss/boss.js';
 import { updateShockwave } from '../entities/boss/shockwave.js';
 import { raiseChest, updateChest } from '../entities/chest.js';
@@ -81,6 +82,7 @@ function giveHints(dt) {
 
 function win() {
   isWon = true;
+  stopMusic();
   clearEnemies();
   hud.boss(null);
   hud.pop(`Kalma kaatui +${addPoints(CFG.boss.points)}`);

@@ -1,6 +1,6 @@
 // Omat äänitiedostot: nimet ovat pelin tuntemia ja tiedostot löytyvät kansiosta.
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { synth } from '../js/core/synth.js';
 import { levels } from '../js/levels/index.js';
@@ -22,4 +22,10 @@ test('Jokainen musiikki kuuluu johonkin kenttään', () => {
     assert.ok(ids.includes(name), `Kenttää ${name} ei ole`);
     assert.ok(exists(fileOf(entry)), `Tiedosto ${fileOf(entry)} puuttuu kansiosta sounds/`);
   }
+});
+
+test('Äänitiedostot ovat tarpeeksi pieniä nopeaan lataukseen', () => {
+  const size = (file) => statSync(new URL(`../sounds/${file}`, import.meta.url)).size / 1e6;
+  for (const entry of Object.values(SOUND_FILES)) assert.ok(size(fileOf(entry)) < 1, fileOf(entry));
+  for (const entry of Object.values(MUSIC_FILES)) assert.ok(size(fileOf(entry)) < 6, fileOf(entry));
 });

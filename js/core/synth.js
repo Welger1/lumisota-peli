@@ -155,6 +155,15 @@ export const synth = {
     tone(130, 24, 3, 0.6, 'sawtooth');
     hiss(600, 60, 3, 0.8);
   },
+  laugh() {
+    for (const delay of [0, 260, 520]) {
+      setTimeout(() => tone(118, 74, 0.2, 0.5, 'sawtooth'), delay);
+    }
+  },
+  title() {
+    tone(73, 55, 2.6, 0.7, 'sawtooth');
+    tone(110, 82, 2.2, 0.35, 'square');
+  },
   heartbeat() {
     tone(58, 40, 0.18, 0.7);
     setTimeout(() => tone(52, 36, 0.2, 0.5), 210);

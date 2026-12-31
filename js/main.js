@@ -1,5 +1,5 @@
 // Käynnistys: kokoaa pelin osat yhteen ja pyörittää pääsilmukkaa.
-import { toggleMute } from './core/audio.js';
+import { sound, toggleMute } from './core/audio.js';
 import { hasFailed, reportError, trace, watchErrors } from './core/errors.js';
 import { input, initInput } from './core/input.js';
 import { clamp } from './core/math.js';
@@ -67,6 +67,7 @@ function startGame() {
     start: play,
     openDoors,
     takeKey,
+    sound,
     travelTo,
     boss,
     hangingItems,

@@ -1,7 +1,9 @@
 // Äänet tehdään koodilla, mutta kansion sounds/ omat tiedostot korvaavat ne (katso sounds/index.js).
-// Tässä ovat ääniyhteys, kaiku, omat tiedostot ja musiikki. Itse äänet ovat tiedostossa synth.js.
+// Tässä ovat ääniyhteys, kaiku ja omat äänet. Koodilla tehdyt äänet ovat tiedostossa synth.js.
 
-import { MUSIC_FILES, SOUND_FILES } from '../../sounds/index.js';
+import { SOUND_FILES } from '../../sounds/index.js';
+import { connectMusic, muteMusic } from './music.js';
+import { describe, loadBuffer } from './sound-files.js';
 import { connectSynth, synth } from './synth.js';
 
 const VOLUME = 0.5;
@@ -10,7 +12,6 @@ let master = null;
 let isMuted = false;
 let echo = null;
 let echoAmount = 0;
-let musicOutput = null; // musiikki ohittaa kaiun
 
 // Selain sallii äänen vasta, kun pelaaja on painanut nappia
 export function initAudio() {
@@ -29,11 +30,8 @@ function createContext() {
   master.connect(ctx.destination);
   connectSynth(ctx, master);
   createEcho();
-  musicOutput = ctx.createGain();
-  musicOutput.gain.value = isMuted ? 0 : 1;
-  musicOutput.connect(ctx.destination);
+  connectMusic(ctx);
   loadSoundFiles();
-  if (wantedMusic) playMusic(wantedMusic);
 }
 
 // Ison salin kaiku: hiipuva kohina toimii huoneen jälkikaikuna
@@ -61,39 +59,30 @@ export function setEcho(amount) {
 
 export function toggleMute() {
   isMuted = !isMuted;
-  if (ctx) {
-    master.gain.value = isMuted ? 0 : VOLUME;
-    musicOutput.gain.value = isMuted ? 0 : 1;
-  }
+  if (ctx) master.gain.value = isMuted ? 0 : VOLUME;
+  muteMusic(isMuted);
   return isMuted;
 }
 
 // ---- Omat äänitiedostot ----
 
-const SOUND_FOLDER = new URL('../../sounds/', import.meta.url);
 const buffers = new Map(); // tiedostosta ladatut äänet
-const describe = (entry) => (typeof entry === 'string' ? { file: entry } : entry);
-
-async function loadBuffer(file) {
-  const response = await fetch(new URL(file, SOUND_FOLDER));
-  if (!response.ok) throw new Error(`Äänitiedostoa ${file} ei löydy`);
-  return ctx.decodeAudioData(await response.arrayBuffer());
-}
 
 function loadSoundFiles() {
   for (const [name, entry] of Object.entries(SOUND_FILES)) {
     const { file, volume = 1 } = describe(entry);
-    loadBuffer(file)
+    loadBuffer(ctx, file)
       .then((buffer) => buffers.set(name, { buffer, volume }))
       .catch((error) => console.warn(`Ääni ${name}: ${error.message}. Käytän koodilla tehtyä.`));
   }
 }
 
-function playBuffer({ buffer, volume }) {
+// amount 0..1 on äänen voima, esimerkiksi karjunnan
+function playBuffer({ buffer, volume }, amount = 1) {
   const source = ctx.createBufferSource();
   const gain = ctx.createGain();
   source.buffer = buffer;
-  gain.gain.value = volume * 1.6;
+  gain.gain.value = volume * (0.3 + 0.7 * Math.min(1, amount));
   source.connect(gain).connect(master);
   source.start();
 }
@@ -105,46 +94,8 @@ export const sound = Object.fromEntries(
     (...details) => {
       if (!ctx) return;
       const own = buffers.get(name);
-      if (own) playBuffer(own);
+      if (own) playBuffer(own, typeof details[0] === 'number' ? details[0] : 1);
       else play(...details);
     },
   ]),
 );
-
-// ---- Musiikki ----
-
-let music = null; // { name, source, gain }
-let wantedMusic = null;
-
-// name on kentän tunnus. Musiikki vaihtuu pehmeästi, ja sama kappale jatkuu katkeamatta.
-export async function playMusic(name) {
-  wantedMusic = name;
-  if (!ctx || music?.name === name) return;
-  stopMusic();
-  const entry = MUSIC_FILES[name];
-  if (!entry) return;
-  const { file, volume = 0.5 } = describe(entry);
-  try {
-    const buffer = await loadBuffer(file);
-    if (wantedMusic !== name || music) return;
-    const source = ctx.createBufferSource();
-    const gain = ctx.createGain();
-    source.buffer = buffer;
-    source.loop = true;
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(volume, ctx.currentTime + 2);
-    source.connect(gain).connect(musicOutput);
-    source.start();
-    music = { name, source, gain };
-  } catch (error) {
-    console.warn(`Musiikki ${name}: ${error.message}`);
-  }
-}
-
-function stopMusic() {
-  if (!music) return;
-  const { source, gain } = music;
-  gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4);
-  source.stop(ctx.currentTime + 2);
-  music = null;
-}

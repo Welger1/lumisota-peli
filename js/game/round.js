@@ -1,6 +1,7 @@
 // Kierroksen kulku: aloitus, tauko, aallot ja loppu.
 import { CFG } from '../config.js';
 import { initAudio, sound } from '../core/audio.js';
+import { quietMusic } from '../core/music.js';
 import { lockMouse, releaseAll, unlockMouse } from '../core/input.js';
 import { clamp } from '../core/math.js';
 import { store } from '../core/store.js';
@@ -41,6 +42,7 @@ export function clearField() {
 export function start() {
   if (isActive()) return;
   initAudio();
+  quietMusic(false);
   lockMouse();
   if (game.status === 'pause') {
     game.status = game.resumeTo;
@@ -65,6 +67,7 @@ export function pause() {
   if (!isActive()) return;
   game.resumeTo = game.status;
   game.status = 'pause';
+  quietMusic(true);
   releaseAll();
   unlockMouse();
   showMenu({ title: 'Tauko', lead: 'Peli odottaa sinua.', button: 'Jatka', keepHud: true });
@@ -72,9 +75,11 @@ export function pause() {
 
 export function finish(isFrozen) {
   game.status = 'over';
+  quietMusic(true);
   releaseAll();
   unlockMouse();
-  sound.end();
+  if (level.boss) sound.laugh();
+  else sound.end();
 
   const { bestScoreKey } = game.homeLevel;
   const oldBest = store.getNumber(bestScoreKey, 0);
